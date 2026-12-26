@@ -1,9 +1,9 @@
 import json,subprocess,sys,os
-R='/home/claude/ext/sst'; N=400
+R=sys.argv[1]; O=sys.argv[2]; N=400     # conv.py <clone of SingleStepTests/65x02> <output folder>
 def sh(*a): return subprocess.run(['git','-C',R]+list(a),capture_output=True,check=True).stdout
 for s in ('6502','synertek65c02'):
     ls=[l.split() for l in sh('ls-tree','-r','FETCH_HEAD',s+'/v1').decode().splitlines()]
-    out='/home/claude/work/cpu/vec_%s'%s; os.makedirs(out,exist_ok=True)
+    out=O+'/vec_%s'%s; os.makedirs(out,exist_ok=True)
     for i in range(0,len(ls),16):
         part=ls[i:i+16]
         for m,t,h,p in part:
