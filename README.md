@@ -75,10 +75,10 @@ The menu: C= + RESTORE (SCROLL LOCK or WIN + F12 on a USB keyboard). C= + R rese
 
 In simulation only, with the original ROMs:
 
-- the processor against 186,000 test vectors, every bus cycle; all 81 cases of Tom Seddon's 6502 timing tests (Model B); the interrupt
+- the processor against 186,000 test vectors, every bus cycle; all of Tom Seddon's timing tests (81 cases on the Model B, 87 on the Master); the interrupt
   timing test gives 1070, inside the 1066 to 1072 of a real one;
 - Model B, B+ and Master 128 to their prompts; MODE 0, 1, 2 and 7, the teletext test page; Elite with its split screen and Arkanoid from disk;
-- catalogue, SAVE and CHAIN with the 8271 and the 1770; `*FORM80` with the 8271; ADFS on a blank floppy and a blank hard disk; MMFS with both kinds of card; the Welcome tape at the fast speed;
+- catalogue, SAVE and CHAIN with the 8271 and the 1770; formatting with the 8271 and the 1770; ADFS on a blank floppy and a blank hard disk; MMFS with both kinds of card; the Welcome tape at the fast speed;
 - the second processor (BASIC in it, disks through the Tube), a tone on the Music 5000;
 - registers, frame buffers, keyboards, disk start, Freeze and the CMOS RAM of the whole core.
 

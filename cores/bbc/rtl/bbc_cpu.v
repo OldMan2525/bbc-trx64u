@@ -410,9 +410,10 @@ module bbc_cpu (
                         end else begin
                             adl <= ilo_x[7:0]; cy <= ilo_x[8]; st <= IXF; addr <= {din, ilo_x[7:0]};
                             if (c02) begin
-                                if (ilo_x[8] || is_w) addr <= pc;           // the dummy read of the CMOS parts: the instruction's last byte
+                                // the dummy read of the 65C12: the instruction's last byte when the page is crossed, else the address itself also before a
+                                // write (Tom Seddon's timing tests 21, 31, 71 on a Master; the Synertek vectors have the last byte there too)
+                                if (ilo_x[8]) addr <= pc;
                                 if (!ilo_x[8] && is_rmw && wop < W_TSB) begin st <= DAT; end        // shifts: six cycles without a page crossing
-                                if (is_rmw && wop >= W_TSB) addr <= pc;
                             end
                         end
                     end

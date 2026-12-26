@@ -31,8 +31,9 @@ int main(int argc, char **argv) {
             d->load = 1; d->ce = 0; tick(); d->load = 0; d->ce = 1;
             for (int k = 0; k < nc; k++) {
                 int a = v[i++], b = v[i++], w = v[i++];
-                int got = d->we ? d->dout : m[d->addr];
+                int got = d->we ? d->dout : m[d->addr], op3 = m[r0[0]];
                 if (cm && (m[r0[0]] & 0x7F) == 0x69 && k == 2) ;        // ADC / SBC # in decimal mode: the vectors read a fixed address in the extra cycle
+                else if (cm && k == 3 && (op3 == 0x9D || op3 == 0x99 || op3 == 0x9E || op3 == 0xDE || op3 == 0xFE)) ;   // STA, STZ, INC, DEC abs,X: the 65C12 reads the address itself
                 else if (!why[0] && (d->addr != a || d->we != w || got != b)) snprintf(why, sizeof why, "cycle %d: %s %04X %02X, want %s %04X %02X", k, d->we ? "w" : "r", d->addr, got, w ? "w" : "r", a, b);
                 if (d->we) m[d->addr] = d->dout;
                 d->din = m[d->addr]; d->eval(); tick();
