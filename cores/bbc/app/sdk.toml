@@ -1,0 +1,30 @@
+# TOML B of the BBC Micro's app: what it is linked from (the SDK package 0.8.1 alone, tools/sdk_core_app.sh). The layout is the one of the author's Archimedes core.
+[app]
+name = "bbc"
+desc_record = true
+toml_a = "gateware.toml"
+base_toml_a = "host.toml"
+base_blocks = ["cart_regs", "icap_id", "icap_data", "icap_enable", "icap_count", "audio_master"]
+
+[sizes]
+ops = 220
+states = 180
+report_bytes = 16384
+
+# the code of the core: lib/bbc.cc
+[[library]]
+name = "bbc"
+sources = ["bbc.cc"]
+headers = ["bbc_blank.h", "bbc_uef.h"]
+register = "bbc_register"
+exports = [{ name = "corehooks", major = 1 }]
+heap_keep = 0
+heap_peak = 0
+
+# the USB mouse ([mouse] of desc.toml)
+[[library]]
+name = "mouse"
+sources = ["mousesink.cc", "mouse_exports.cc", "mouse_board.cc"]
+headers = ["mousesink.h", "mouse_api.h"]
+exports = [{ name = "mouse", major = 1, table = "mouse_table" }]
+init = "mouse_lib_init"

@@ -1,0 +1,583 @@
+# The description of the BBC Micro core (record 6 of its .cor, compiled by the SDK's tools/descrec.py): identity, picture, Freeze, menu, media. Registers are named as
+# "block.property" of gateware.toml; the operations bbc.* are lib/bbc.cc's.
+toml_a = "gateware.toml"
+machine_info = "Model"
+
+[core]
+id = "BBCM"
+name = "BBC Micro"
+title = "BBC Micro"
+short_title = "BBC"
+folder = "bbc"
+store = "BBC Micro Settings"
+min_contract = 1
+reset_ms = 20
+hooks = "bbc"
+service_op = "media.poll"
+service_period_ms = 5
+caps = ["mouse", "hdf", "floppy", "tape", "pad"]
+
+# 720 x 540 shown 2 x 2 (1440 x 1080), centred on 1920 x 1080: every line of the BBC is two rows
+[video]
+w = 720
+h = 540
+scale = 2
+x0 = 240
+y0 = 0
+fb_base = "video.fb_base.reset"
+fb_stride = "video.fb_stride.reset"
+nbuf = 3
+reg_latest = "video.fb_latest"
+reg_seq = "video.frame_seq"
+reg_fb_base = "video.fb_base"
+reg_fb_stride = "video.fb_stride"
+
+# C= (a USB keyboard's WIN / CMD key) + RESTORE menu, + and - volume, R reset, P picture mode
+[hotkeys]
+mod = [61, 255]
+actions = [64, 40, 43, 17, 255, 41, 255]
+pc_keys = true
+
+[freeze]
+reg_status = "machine.status"
+mask = 0x02
+timeout_ms = 200
+
+# the USB keyboard: HID usage -> BBC key {row, column}, by position. F12 = BREAK (0F), F10 = f0, F11 and the menu key = SHIFT LOCK, END, INSERT and HOME = COPY,
+# the key left of 1 = _ / pound, the keypad the Master's; a GUI key is 7F: the presses made with it do not reach the BBC
+[rawkeys]
+reg = "input.rawkey"
+caps_usage = 0xFF
+caps_code = 0xFF
+hid = [
+  0xFF, 0xFF, 0xFF, 0xFF, 0x41, 0x64, 0x52, 0x32,
+  0x22, 0x43, 0x53, 0x54, 0x25, 0x45, 0x46, 0x56,
+  0x65, 0x55, 0x36, 0x37, 0x10, 0x33, 0x51, 0x23,
+  0x35, 0x63, 0x21, 0x42, 0x44, 0x61, 0x30, 0x31,
+  0x11, 0x12, 0x13, 0x34, 0x24, 0x15, 0x26, 0x27,
+  0x49, 0x70, 0x59, 0x60, 0x62, 0x17, 0x18, 0x47,
+  0x38, 0x58, 0x58, 0x57, 0x48, 0x28, 0x66, 0x67,
+  0x68, 0x40, 0x71, 0x72, 0x73, 0x14, 0x74, 0x75,
+  0x16, 0x76, 0x77, 0x20, 0x50, 0x0F, 0xFF, 0xFF,
+  0xFF, 0x69, 0x69, 0xFF, 0x59, 0x69, 0xFF, 0x79,
+  0x19, 0x29, 0x39, 0xFF, 0x4A, 0x5B, 0x3B, 0x3A,
+  0x3C, 0x6B, 0x7C, 0x6C, 0x7A, 0x7B, 0x1A, 0x1B,
+  0x2A, 0x2B, 0x6A, 0x4C, 0x78, 0x50
+]
+mod = [ 0x01, 0x00, 0x50, 0x7F, 0x01, 0x00, 0x50, 0x7F ]
+
+[mouse]
+kind = "counters"
+reg_dx = "input.mouse_dx"
+reg_dy = "input.mouse_dy"
+reg_btn = "input.mouse_btn"
+clamp = 4000
+step = 127
+interval_ms = 4
+
+# USB pads: directions and fire go where the joystick of the port goes, the others are keys (rtl/trx/bbc_input.v)
+[pad]
+output = "registers"
+regs = ["pads.pad1", "pads.pad2"]
+buttons = ["Up", "Down", "Left", "Right", "Fire", "Fire 2", "SPACE", "RETURN", "ESCAPE", "SHIFT", "CTRL", "TAB", "COPY", "DELETE", "f0", "BREAK"]
+default = ["up", "down", "left", "right", "face_bottom", "face_right", "face_left", "start", "select", "l", "r", "none", "face_top", "none", "none", "none"]
+
+[mount]
+names = ["Tape"]
+
+[[core_setting]]
+key = "Video system"
+group = "video"
+values = ["PAL (50 Hz)", "NTSC (60 Hz)"]
+when = "live"
+apply = "bbc.set_system"
+
+[[core_setting]]
+key = "Model"
+values = ["Model B", "Model B+", "Master 128"]
+when = "reset"
+apply = "bbc.set"
+base = 0
+
+[[core_setting]]
+key = "Model B disk interface"
+values = ["1770 (DFS, ADFS)", "8271 (DFS)", "None"]
+when = "reset"
+apply = "bbc.set"
+base = 16
+
+[[core_setting]]
+key = "Processor"
+values = ["2 MHz", "4 MHz", "8 MHz"]
+when = "live"
+apply = "bbc.set"
+base = 32
+
+[[core_setting]]
+key = "Second processor"
+values = ["None", "65C102, 4 MHz", "65C102, fast"]
+when = "reset"
+apply = "bbc.set"
+base = 48
+
+[[core_setting]]
+key = "Music 5000"
+values = ["Off", "On"]
+when = "reset"
+apply = "bbc.set"
+base = 304
+
+[[core_setting]]
+key = "Sideways RAM"
+values = ["None", "64 KB, banks 4 to 7"]
+default = 1
+when = "reset"
+apply = "bbc.set"
+base = 64
+
+[[core_setting]]
+key = "SD card (MMFS)"
+values = ["Off", "On"]
+when = "reset"
+apply = "bbc.set"
+base = 272
+
+[[core_setting]]
+key = "Startup screen mode"
+values = ["MODE 7", "MODE 6", "MODE 5", "MODE 4", "MODE 3", "MODE 2", "MODE 1", "MODE 0"]
+when = "reset"
+apply = "bbc.set"
+base = 144
+
+[[core_setting]]
+key = "Start disk at power-on"
+values = ["No", "Yes"]
+when = "reset"
+apply = "bbc.set"
+base = 160
+
+[[core_setting]]
+key = "Disk speed"
+values = ["Fast", "Real"]
+when = "live"
+apply = "bbc.set"
+base = 80
+
+[[core_setting]]
+key = "Disks write protected"
+values = ["No", "Yes"]
+when = "live"
+apply = "bbc.set"
+base = 288
+
+[[core_setting]]
+key = "Cassette speed"
+values = ["Fast", "Real"]
+when = "live"
+apply = "bbc.set"
+base = 96
+
+[[core_setting]]
+key = "Cassette sound"
+values = ["Off", "On"]
+default = 1
+when = "live"
+apply = "bbc.set"
+base = 112
+
+[[core_setting]]
+key = "VideoNuLA"
+values = ["Off", "On"]
+default = 1
+when = "live"
+apply = "bbc.set"
+base = 128
+
+[[core_setting]]
+key = "Joystick ports"
+group = "input"
+values = ["Normal", "Swapped"]
+when = "live"
+apply = "bbc.set"
+base = 176
+
+[[core_setting]]
+key = "Joystick 1"
+group = "input"
+values = ["Analogue", "Analogue, keys Z X : / RETURN", "Keys Z X : / RETURN", "Keys Z X : / SPACE", "Keys Z X : / SHIFT", "Cursor keys, SPACE", "Cursor keys, COPY", "Keys A Z , . SPACE", "Keys Q A O P SPACE"]
+default = 1
+when = "live"
+apply = "bbc.set"
+base = 192
+
+[[core_setting]]
+key = "Joystick 2"
+group = "input"
+values = ["Analogue", "Analogue, keys Z X : / RETURN", "Keys Z X : / RETURN", "Keys Z X : / SPACE", "Keys Z X : / SHIFT", "Cursor keys, SPACE", "Cursor keys, COPY", "Keys A Z , . SPACE", "Keys Q A O P SPACE"]
+when = "live"
+apply = "bbc.set"
+base = 208
+
+[[core_setting]]
+key = "USB mouse"
+group = "input"
+values = ["Off", "AMX mouse"]
+when = "live"
+apply = "bbc.set"
+base = 224
+
+[[core_setting]]
+key = "Picture left / right"
+group = "video"
+values = ["-24", "-16", "-8", "0", "+8", "+16", "+24"]
+default = 3
+when = "live"
+apply = "bbc.set"
+base = 240
+
+[[core_setting]]
+key = "Picture up / down"
+group = "video"
+values = ["-12", "-8", "-4", "0", "+4", "+8", "+12"]
+default = 3
+when = "live"
+apply = "bbc.set"
+base = 256
+
+[[core_setting]]
+key = "Extra ROM 1"
+file = true
+when = "reset"
+apply = "bbc.extra"
+
+[[core_setting]]
+key = "Extra ROM 2"
+file = true
+when = "reset"
+apply = "bbc.extra"
+
+[[core_setting]]
+key = "Extra ROM 3"
+file = true
+when = "reset"
+apply = "bbc.extra"
+
+[[core_setting]]
+key = "Extra ROM 4"
+file = true
+when = "reset"
+apply = "bbc.extra"
+
+[[task]]
+label = "Reset"
+op = "machine.cold_reset"
+closes_menu = true
+
+[[task]]
+label = "BREAK"
+op = "bbc.key"
+bind = [ { arg = "value", int = 1 } ]
+closes_menu = true
+
+[[task]]
+label = "SHIFT + BREAK (start the disk)"
+op = "bbc.key"
+bind = [ { arg = "value", int = 2 } ]
+closes_menu = true
+
+[[task]]
+label = "CTRL + BREAK"
+op = "bbc.key"
+bind = [ { arg = "value", int = 4 } ]
+closes_menu = true
+
+[[task]]
+label = "Tape: Rewind"
+op = "bbc.tape_rewind"
+
+[[task]]
+label = "Tape: Eject"
+op = "bbc.tape_eject"
+
+[[task]]
+label = "Eject FD0"
+op = "window.eject"
+bind = [ { arg = "slot", int = 0 } ]
+
+[[task]]
+label = "Eject FD1"
+op = "window.eject"
+bind = [ { arg = "slot", int = 1 } ]
+
+[[task]]
+label = "Eject HD0"
+op = "sectors.eject"
+bind = [ { arg = "unit", int = 0 } ]
+
+[[task]]
+label = "Eject HD1"
+op = "sectors.eject"
+bind = [ { arg = "unit", int = 1 } ]
+
+[[task]]
+label = "Eject SD card"
+op = "sectors.eject"
+bind = [ { arg = "unit", int = 2 } ]
+
+[[task]]
+label = "Create blank DFS disk (1 side)"
+op = "bbc.new_disk"
+bind = [ { arg = "path", text = true }, { arg = "size", int = 0 } ]
+ask = "Name of the new disk"
+ask_state = "bbc.new_ssd"
+pick_dir = true
+
+[[task]]
+label = "Create blank DFS disk (2 sides)"
+op = "bbc.new_disk"
+bind = [ { arg = "path", text = true }, { arg = "size", int = 1 } ]
+ask = "Name of the new disk"
+ask_state = "bbc.new_dsd"
+pick_dir = true
+
+[[task]]
+label = "Create blank ADFS disk 640 KB"
+op = "bbc.new_disk"
+bind = [ { arg = "path", text = true }, { arg = "size", int = 2 } ]
+ask = "Name of the new disk"
+ask_state = "bbc.new_adl"
+pick_dir = true
+
+[[task]]
+label = "Create blank hard disk 20 MB"
+op = "bbc.new_disk"
+bind = [ { arg = "path", text = true }, { arg = "size", int = 3 } ]
+ask = "Name of the new hard disk"
+ask_state = "bbc.new_hd"
+pick_dir = true
+
+[[task]]
+label = "Create blank hard disk 100 MB"
+op = "bbc.new_disk"
+bind = [ { arg = "path", text = true }, { arg = "size", int = 4 } ]
+ask = "Name of the new hard disk"
+ask_state = "bbc.new_hd"
+pick_dir = true
+
+[[task]]
+label = "Reset CMOS RAM to defaults"
+op = "bbc.cmos_defaults"
+closes_menu = true
+
+[[media]]
+name = "FD0"
+state = "bbc.fd0.image"
+eject_op = "window.eject"
+eject_bind = [ { arg = "slot", int = 0 } ]
+exts = ".ssd,.dsd,.adl,.adf,.adm,.ads"
+mount = "Mount FD0"
+empty_tasks = "Create blank DFS disk (1 side),Create blank DFS disk (2 sides),Create blank ADFS disk 640 KB"
+
+[[media]]
+name = "FD1"
+state = "bbc.fd1.image"
+eject_op = "window.eject"
+eject_bind = [ { arg = "slot", int = 1 } ]
+exts = ".ssd,.dsd,.adl,.adf,.adm,.ads"
+mount = "Mount FD1"
+empty_tasks = "Create blank DFS disk (1 side),Create blank DFS disk (2 sides),Create blank ADFS disk 640 KB"
+
+[[media]]
+name = "HD0"
+state = "bbc.hd0.image"
+eject_op = "sectors.eject"
+eject_bind = [ { arg = "unit", int = 0 } ]
+exts = ".dat"
+mount = "Mount HD0"
+empty_tasks = "Create blank hard disk 20 MB,Create blank hard disk 100 MB"
+
+[[media]]
+name = "HD1"
+state = "bbc.hd1.image"
+eject_op = "sectors.eject"
+eject_bind = [ { arg = "unit", int = 1 } ]
+exts = ".dat"
+mount = "Mount HD1"
+empty_tasks = "Create blank hard disk 20 MB,Create blank hard disk 100 MB"
+
+[[media]]
+name = "SD card"
+state = "bbc.sd.image"
+eject_op = "sectors.eject"
+eject_bind = [ { arg = "unit", int = 2 } ]
+exts = ".mmb,.img"
+mount = "Insert SD card"
+
+[[media]]
+name = "Tape"
+state = "bbc.tape.image"
+eject_op = "bbc.tape_eject"
+exts = ".uef"
+mount = "Insert tape"
+mounted_tasks = "Tape: Rewind"
+
+[[filetype]]
+ext = ".ssd"
+  [[filetype.action]]
+  label = "Mount FD0 and start"
+  op = "bbc.fd_mount"
+  bind = [ { arg = "path", file = true }, { arg = "slot", int = 0 }, { arg = "boot", int = 1 } ]
+  closes_menu = true
+  [[filetype.action]]
+  label = "Mount FD0"
+  op = "bbc.fd_mount"
+  bind = [ { arg = "path", file = true }, { arg = "slot", int = 0 }, { arg = "boot", int = 0 } ]
+  [[filetype.action]]
+  label = "Mount FD1"
+  op = "bbc.fd_mount"
+  bind = [ { arg = "path", file = true }, { arg = "slot", int = 1 }, { arg = "boot", int = 0 } ]
+
+[[filetype]]
+ext = ".dsd"
+  [[filetype.action]]
+  label = "Mount FD0 and start"
+  op = "bbc.fd_mount"
+  bind = [ { arg = "path", file = true }, { arg = "slot", int = 0 }, { arg = "boot", int = 1 } ]
+  closes_menu = true
+  [[filetype.action]]
+  label = "Mount FD0"
+  op = "bbc.fd_mount"
+  bind = [ { arg = "path", file = true }, { arg = "slot", int = 0 }, { arg = "boot", int = 0 } ]
+  [[filetype.action]]
+  label = "Mount FD1"
+  op = "bbc.fd_mount"
+  bind = [ { arg = "path", file = true }, { arg = "slot", int = 1 }, { arg = "boot", int = 0 } ]
+
+[[filetype]]
+ext = ".adl"
+  [[filetype.action]]
+  label = "Mount FD0 and start"
+  op = "bbc.fd_mount"
+  bind = [ { arg = "path", file = true }, { arg = "slot", int = 0 }, { arg = "boot", int = 1 } ]
+  closes_menu = true
+  [[filetype.action]]
+  label = "Mount FD0"
+  op = "bbc.fd_mount"
+  bind = [ { arg = "path", file = true }, { arg = "slot", int = 0 }, { arg = "boot", int = 0 } ]
+  [[filetype.action]]
+  label = "Mount FD1"
+  op = "bbc.fd_mount"
+  bind = [ { arg = "path", file = true }, { arg = "slot", int = 1 }, { arg = "boot", int = 0 } ]
+
+[[filetype]]
+ext = ".adf"
+  [[filetype.action]]
+  label = "Mount FD0 and start"
+  op = "bbc.fd_mount"
+  bind = [ { arg = "path", file = true }, { arg = "slot", int = 0 }, { arg = "boot", int = 1 } ]
+  closes_menu = true
+  [[filetype.action]]
+  label = "Mount FD0"
+  op = "bbc.fd_mount"
+  bind = [ { arg = "path", file = true }, { arg = "slot", int = 0 }, { arg = "boot", int = 0 } ]
+  [[filetype.action]]
+  label = "Mount FD1"
+  op = "bbc.fd_mount"
+  bind = [ { arg = "path", file = true }, { arg = "slot", int = 1 }, { arg = "boot", int = 0 } ]
+
+[[filetype]]
+ext = ".adm"
+  [[filetype.action]]
+  label = "Mount FD0 and start"
+  op = "bbc.fd_mount"
+  bind = [ { arg = "path", file = true }, { arg = "slot", int = 0 }, { arg = "boot", int = 1 } ]
+  closes_menu = true
+  [[filetype.action]]
+  label = "Mount FD0"
+  op = "bbc.fd_mount"
+  bind = [ { arg = "path", file = true }, { arg = "slot", int = 0 }, { arg = "boot", int = 0 } ]
+  [[filetype.action]]
+  label = "Mount FD1"
+  op = "bbc.fd_mount"
+  bind = [ { arg = "path", file = true }, { arg = "slot", int = 1 }, { arg = "boot", int = 0 } ]
+
+[[filetype]]
+ext = ".ads"
+  [[filetype.action]]
+  label = "Mount FD0 and start"
+  op = "bbc.fd_mount"
+  bind = [ { arg = "path", file = true }, { arg = "slot", int = 0 }, { arg = "boot", int = 1 } ]
+  closes_menu = true
+  [[filetype.action]]
+  label = "Mount FD0"
+  op = "bbc.fd_mount"
+  bind = [ { arg = "path", file = true }, { arg = "slot", int = 0 }, { arg = "boot", int = 0 } ]
+  [[filetype.action]]
+  label = "Mount FD1"
+  op = "bbc.fd_mount"
+  bind = [ { arg = "path", file = true }, { arg = "slot", int = 1 }, { arg = "boot", int = 0 } ]
+
+[[filetype]]
+ext = ".dat"
+  [[filetype.action]]
+  label = "Mount HD0"
+  op = "sectors.mount"
+  bind = [ { arg = "path", file = true }, { arg = "unit", int = 0 } ]
+  [[filetype.action]]
+  label = "Mount HD1"
+  op = "sectors.mount"
+  bind = [ { arg = "path", file = true }, { arg = "unit", int = 1 } ]
+
+[[filetype]]
+ext = ".mmb"
+  [[filetype.action]]
+  label = "Insert SD card"
+  op = "sectors.mount"
+  bind = [ { arg = "path", file = true }, { arg = "unit", int = 2 } ]
+
+[[filetype]]
+ext = ".img"
+  [[filetype.action]]
+  label = "Insert SD card"
+  op = "sectors.mount"
+  bind = [ { arg = "path", file = true }, { arg = "unit", int = 2 } ]
+
+[[filetype]]
+ext = ".uef"
+  [[filetype.action]]
+  label = "Insert tape"
+  op = "bbc.tape_insert"
+  bind = [ { arg = "path", file = true } ]
+
+# floppies: whole images in the DDR2 window (0x01C00000, one MB each); the core logs the 4 KB blocks it wrote
+[window_media]
+prefix = "FD"
+nslots = 2
+base = 0xC00000
+stride = 0x100000
+max_image = 655360
+mount_reg = 0x100
+mount_step = 0x10
+track_bytes = 4096
+ntracks = 160
+dlog_status = 0x1F0
+dlog_track = 0x1F1
+dlog_drive = 0x1F2
+dlog_pop = 0x1F3
+idle_flush_ms = 1000
+max_dirty_ms = 5000
+
+# hard disks 0 and 1 and the SD card (unit 2): sector by sector through the mailbox and the staging sector at 0x01E00000
+[sector_media]
+prefix = "HD"
+nunits = 3
+mount_reg = 0x180
+mount_step = 8
+feat_reg = 0x00C
+feat_sectors = 0x1
+mbox_status = 0x1A0
+mbox_lba = 0x1A4
+mbox_done = 0x1A8
+stage_off = 0xE00000
+idle_sync_ms = 1000
+done_tag_mask = 0xF0

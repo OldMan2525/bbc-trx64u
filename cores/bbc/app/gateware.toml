@@ -1,0 +1,495 @@
+# TOML A of the BBC Micro core: the registers of rtl/trx/bbc_regs.v (0x101A0000 + offset). desc.toml and lib/bbc.cc name them; page 6 is the host's pixel layer.
+[io]
+iobase = 0x10000000
+u2p_io_base = 0x10100000
+
+[identity]
+id = "BBCM"
+block = "ident"
+
+# the ID "BBCM", the capabilities, the layer-2 contract, the build word
+[[block]]
+name = "ident"
+module = "bbc_regs"
+owner = "base"
+address = 0x101A0000
+size = 0xC
+  [[block.property]]
+  name = "id"
+  offset = 0x0
+  width = 32
+  dir = "r"
+  [[block.property]]
+  name = "caps"
+  offset = 0x4
+  width = 8
+  dir = "r"
+  [[block.property]]
+  name = "caps2"
+  offset = 0x5
+  width = 8
+  dir = "r"
+  [[block.property]]
+  name = "contract"
+  offset = 0x6
+  width = 8
+  dir = "r"
+  [[block.property]]
+  name = "build"
+  offset = 0x8
+  width = 32
+  dir = "r"
+
+# b0: HDF_SIZE counts sectors (the base's [sector_media] reads it)
+[[block]]
+name = "feat"
+module = "bbc_regs"
+owner = "core"
+address = 0x101A000C
+size = 0x1
+  [[block.property]]
+  name = "features"
+  offset = 0x0
+  width = 8
+  dir = "r"
+
+# write 1 clears a cause: b7 page flip done, b6 video frame start
+[[block]]
+name = "irq"
+module = "bbc_regs"
+owner = "base"
+address = 0x101A0010
+size = 0x5
+  [[block.property]]
+  name = "irq_en"
+  offset = 0x0
+  width = 8
+  dir = "rw"
+  [[block.property]]
+  name = "irq_cause"
+  offset = 0x4
+  width = 8
+  dir = "rw"
+    [[block.property.field]]
+    name = "vsync"
+    shift = 6
+    bits = 1
+    [[block.property.field]]
+    name = "flip"
+    shift = 7
+    bits = 1
+
+# the host's DDR2 calibration
+[[block]]
+name = "ddr_cal"
+module = "bbc_regs"
+owner = "base"
+address = 0x101A0020
+size = 0x8
+  [[block.property]]
+  name = "ddr_cal0"
+  offset = 0x0
+  width = 32
+  dir = "r"
+  [[block.property]]
+  name = "ddr_cal1"
+  offset = 0x4
+  width = 32
+  dir = "r"
+
+# the picture: 540 lines of 720 pixels
+[[block]]
+name = "geom"
+module = "bbc_regs"
+owner = "base"
+address = 0x101A0035
+size = 0x4
+  [[block.property]]
+  name = "lines"
+  offset = 0x0
+  width = 16
+  dir = "r"
+  [[block.property]]
+  name = "pix_w"
+  offset = 0x2
+  width = 16
+  dir = "r"
+
+# the machine's settings, written by lib/bbc.cc; the bits stand in rtl/trx/bbc_regs.v
+[[block]]
+name = "bbc"
+module = "bbc_regs"
+owner = "core"
+address = 0x101A0040
+size = 0x1A
+  [[block.property]]
+  name = "model"
+  offset = 0x0
+  width = 8
+  dir = "rw"
+  [[block.property]]
+  name = "opts"
+  offset = 0x1
+  width = 8
+  dir = "rw"
+  [[block.property]]
+  name = "swram"
+  offset = 0x2
+  width = 16
+  dir = "rw"
+  [[block.property]]
+  name = "links"
+  offset = 0x4
+  width = 8
+  dir = "rw"
+  [[block.property]]
+  name = "cmd"
+  offset = 0x5
+  width = 8
+  dir = "w"
+  [[block.property]]
+  name = "input"
+  offset = 0x6
+  width = 8
+  dir = "rw"
+  [[block.property]]
+  name = "jkey1"
+  offset = 0x8
+  width = 8
+  dir = "rw"
+  count = 5
+  stride = 1
+  [[block.property]]
+  name = "jkey2"
+  offset = 0x10
+  width = 8
+  dir = "rw"
+  count = 5
+  stride = 1
+  [[block.property]]
+  name = "posx"
+  offset = 0x18
+  width = 8
+  dir = "rw"
+  [[block.property]]
+  name = "posy"
+  offset = 0x19
+  width = 8
+  dir = "rw"
+
+# the cassette: ctl b0 play; status b0 at the end, b1 motor; positions in 16 bit words
+[[block]]
+name = "tape"
+module = "bbc_regs"
+owner = "core"
+address = 0x101A0070
+size = 0xC
+  [[block.property]]
+  name = "ctl"
+  offset = 0x0
+  width = 8
+  dir = "rw"
+  [[block.property]]
+  name = "status"
+  offset = 0x1
+  width = 8
+  dir = "r"
+  [[block.property]]
+  name = "seek"
+  offset = 0x4
+  width = 32
+  dir = "w"
+  [[block.property]]
+  name = "pos"
+  offset = 0x8
+  width = 32
+  dir = "r"
+
+# reset, Freeze, the frame counter; run b0: the ROMs are in; vmode b0: the idle raster and the A/V port at 60 Hz
+[[block]]
+name = "machine"
+module = "bbc_regs"
+owner = "core"
+address = 0x101A00A0
+size = 0xE
+  [[block.property]]
+  name = "ctrl"
+  offset = 0x0
+  width = 8
+  dir = "rw"
+    [[block.property.field]]
+    name = "reset_hold"
+    shift = 0
+    bits = 1
+    [[block.property.field]]
+    name = "halt"
+    shift = 1
+    bits = 1
+  [[block.property]]
+  name = "status"
+  offset = 0x4
+  width = 8
+  dir = "r"
+    [[block.property.field]]
+    name = "in_reset"
+    shift = 0
+    bits = 1
+    [[block.property.field]]
+    name = "held"
+    shift = 1
+    bits = 1
+  [[block.property]]
+  name = "frames"
+  offset = 0x8
+  width = 32
+  dir = "r"
+  [[block.property]]
+  name = "run"
+  offset = 0xC
+  width = 8
+  dir = "rw"
+  [[block.property]]
+  name = "vmode"
+  offset = 0xD
+  width = 8
+  dir = "rw"
+
+# the processor's PC, the second processor's, lines a frame
+[[block]]
+name = "dbg"
+module = "bbc_regs"
+owner = "core"
+address = 0x101A00B0
+size = 0x10
+  [[block.property]]
+  name = "word"
+  offset = 0x0
+  width = 32
+  dir = "r"
+  count = 4
+  stride = 4
+
+# three frame buffers of 720 x 540 RGB565
+[[block]]
+name = "video"
+module = "bbc_regs"
+owner = "core"
+address = 0x101A00C0
+size = 0xC
+  [[block.property]]
+  name = "fb_latest"
+  offset = 0x0
+  width = 8
+  dir = "r"
+  [[block.property]]
+  name = "frame_seq"
+  offset = 0x1
+  width = 8
+  dir = "r"
+  [[block.property]]
+  name = "fb_overruns"
+  offset = 0x2
+  width = 16
+  dir = "r"
+  [[block.property]]
+  name = "fb_base"
+  offset = 0x4
+  width = 32
+  dir = "rw"
+    [[block.property.state]]
+    name = "reset"
+    value = 0x01800000
+  [[block.property]]
+  name = "fb_stride"
+  offset = 0x8
+  width = 32
+  dir = "rw"
+    [[block.property.state]]
+    name = "reset"
+    value = 0x00100000
+
+# the USB keyboard's events {release, BBC key} and the mouse
+[[block]]
+name = "input"
+module = "bbc_regs"
+owner = "core"
+address = 0x101A00E0
+size = 0x4
+  [[block.property]]
+  name = "rawkey"
+  offset = 0x0
+  width = 8
+  dir = "rw"
+  [[block.property]]
+  name = "mouse_dx"
+  offset = 0x1
+  width = 8
+  dir = "w"
+  [[block.property]]
+  name = "mouse_dy"
+  offset = 0x2
+  width = 8
+  dir = "w"
+  [[block.property]]
+  name = "mouse_btn"
+  offset = 0x3
+  width = 8
+  dir = "w"
+
+# the Master's clock chip; cnt changes when the machine changed a byte
+[[block]]
+name = "cmos"
+module = "bbc_regs"
+owner = "core"
+address = 0x101A00E4
+size = 0x3
+  [[block.property]]
+  name = "addr"
+  offset = 0x0
+  width = 8
+  dir = "rw"
+  [[block.property]]
+  name = "data"
+  offset = 0x1
+  width = 8
+  dir = "rw"
+  [[block.property]]
+  name = "cnt"
+  offset = 0x2
+  width = 8
+  dir = "r"
+
+# the buttons of two USB pads
+[[block]]
+name = "pads"
+module = "bbc_regs"
+owner = "core"
+address = 0x101A00F4
+size = 0x4
+  [[block.property]]
+  name = "pad1"
+  offset = 0x0
+  width = 16
+  dir = "rw"
+  [[block.property]]
+  name = "pad2"
+  offset = 0x2
+  width = 16
+  dir = "rw"
+
+# the drives: b0 of mount a disk is in; geom as rtl/bbc_fdcore.v has it
+[[block]]
+name = "floppy"
+module = "bbc_regs"
+owner = "core"
+address = 0x101A0100
+size = 0x12
+  [[block.property]]
+  name = "mount0"
+  offset = 0x0
+  width = 8
+  dir = "rw"
+  [[block.property]]
+  name = "geom0"
+  offset = 0x1
+  width = 8
+  dir = "rw"
+  [[block.property]]
+  name = "mount1"
+  offset = 0x10
+  width = 8
+  dir = "rw"
+  [[block.property]]
+  name = "geom1"
+  offset = 0x11
+  width = 8
+  dir = "rw"
+
+# hard disks 0 and 1, the SD card
+[[block]]
+name = "hdf"
+module = "bbc_regs"
+owner = "core"
+address = 0x101A0180
+size = 0x18
+  [[block.property]]
+  name = "mount0"
+  offset = 0x0
+  width = 8
+  dir = "rw"
+  [[block.property]]
+  name = "size0"
+  offset = 0x4
+  width = 32
+  dir = "w"
+  [[block.property]]
+  name = "mount1"
+  offset = 0x8
+  width = 8
+  dir = "rw"
+  [[block.property]]
+  name = "size1"
+  offset = 0xC
+  width = 32
+  dir = "w"
+  [[block.property]]
+  name = "mount2"
+  offset = 0x10
+  width = 8
+  dir = "rw"
+  [[block.property]]
+  name = "size2"
+  offset = 0x14
+  width = 32
+  dir = "w"
+
+# the sector mailbox
+[[block]]
+name = "mbox"
+module = "bbc_regs"
+owner = "core"
+address = 0x101A01A0
+size = 0x9
+  [[block.property]]
+  name = "status"
+  offset = 0x0
+  width = 8
+  dir = "r"
+  [[block.property]]
+  name = "lba"
+  offset = 0x4
+  width = 32
+  dir = "r"
+  [[block.property]]
+  name = "done"
+  offset = 0x8
+  width = 8
+  dir = "w"
+
+# the log of written floppy blocks (4 KB)
+[[block]]
+name = "dlog"
+module = "bbc_regs"
+owner = "core"
+address = 0x101A01F0
+size = 0x4
+  [[block.property]]
+  name = "status"
+  offset = 0x0
+  width = 8
+  dir = "rw"
+  [[block.property]]
+  name = "track"
+  offset = 0x1
+  width = 8
+  dir = "r"
+  [[block.property]]
+  name = "drive"
+  offset = 0x2
+  width = 8
+  dir = "r"
+  [[block.property]]
+  name = "pop"
+  offset = 0x3
+  width = 8
+  dir = "w"
