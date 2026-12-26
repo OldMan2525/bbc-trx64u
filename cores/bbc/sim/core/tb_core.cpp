@@ -36,11 +36,11 @@ static std::string text() { std::string s; for (int r = 0; r < 25; r++) { for (i
 static void rk(int c) { wr(0x0E0, c); run(3); wr(0x0E0, c | 0x80); run(3); }
 static void c64(int i, int sh = -1, int cb = 0) { unsigned long long k = 0; if (sh >= 0) k |= 1ull << sh; if (cb) k |= 1ull << 61; d->keys = k; run(1); d->keys = k | 1ull << i; run(3); d->keys = k; run(1); d->keys = 0; run(3); }
 int main(int argc, char **argv) {
-    std::string dir = argv[1]; d = new Vbbc_core; d->sys_rst = 1; d->c_rdy = 1; d->e_rdy = 1; d->eval(); for (int i = 0; i < 50; i++) tick(); d->sys_rst = 0; for (int i = 0; i < 50; i++) tick();
+    std::string dir = argv[1]; d = new Vbbc_core; d->sys_rst = 1; d->reset_req = 1; d->c_rdy = 1; d->e_rdy = 1; d->eval(); for (int i = 0; i < 50; i++) tick(); d->sys_rst = 0; for (int i = 0; i < 50; i++) tick();
     ck("ID BBCM", rd32(0) == 0x4D434242); ck("page 6 / caps", rd(4) == 0xC0); ck("in reset before RUN", rd(0xA4) & 1);
     put(0x1040000, file(dir + "/os.rom")); put(0x1000000 + 15 * 0x4000, file(dir + "/basic.rom")); auto dfs = file(dir + "/dfs.rom"); put(0x1000000 + 14 * 0x4000, dfs); if (dfs.size() == 8192) put(0x1000000 + 14 * 0x4000 + 8192, dfs);
     auto disk = file(dir + "/disk.ssd"); put(0x1C00000, disk);
-    wr(0x40, 0x08); wr(0x41, 0x04); wr(0xAC, 1); run(40);
+    wr(0x40, 0x08); wr(0x41, 0x04); wr(0xAC, 1); for (int i = 0; i < 1000; i++) tick(); ck("held by the host's reset line", rd(0xA4) & 1); d->reset_req = 0; run(40);
     std::string t = text(); ck("BASIC prompt", t.find("BASIC") != std::string::npos && t.find("\n>") != std::string::npos);
     ck("frame counter", rd32(0xA8) > 30); ck("frames written", rd(0xC1) > 20 && (rd(0xC0) & 0x80)); ck("no line lost", rd(0xC2) == 0);
     for (int c : {0x37, 0x67}) rk(c); wr(0x0E0, 0x00); rk(0x31); wr(0x0E0, 0x80); rk(0x41); wr(0x0E0, 0x00); rk(0x31); wr(0x0E0, 0x80); rk(0x49);   // USB: P."A" RETURN

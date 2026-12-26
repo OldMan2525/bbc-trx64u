@@ -900,6 +900,7 @@ int poll(CoreCtx *, const OpArgs &, OpOut &)
 int hook_init(char *, int)
 {
     if (g_api && g_api->io) {
+        g_api->io->mode_reset(true);
         wr(DRV_machine_run_ADDR, 0);
     }
     return 0;
@@ -918,6 +919,7 @@ int hook_release(char *, int)
     geometry(0, true);
     geometry(1, true);
     wr(DRV_machine_run_ADDR, 1);
+    g_api->io->mode_reset(false);                       // the host's reset line (core_reset_req) is on from power-on until the application lets go of it
     if (g_set[S_AUTO] && fd0(nullptr)) {
         wr(DRV_bbc_cmd_ADDR, 2);
     }

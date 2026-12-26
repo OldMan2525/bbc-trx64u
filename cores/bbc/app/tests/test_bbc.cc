@@ -8,6 +8,7 @@
 #include <vector>
 typedef std::vector<uint8_t> Buf;
 static std::map<std::string, Buf> files; static std::map<std::string, std::string> media; static std::map<std::string, std::string> texts;
+static bool line_reset = true;      // the host's reset line: on at power-on
 static uint8_t reg_[0x1000], ram_[64]; static Buf ddr(0x1000000, 0xEE); static int errs, notices, runs; static bool step_on, cancel_on; static std::string last;
 static uint8_t now_t[6] = { 26, 12, 26, 23, 59, 58 };
 #define CK(x) do { if (!(x)) { errs++; printf("FAIL line %d: %s\n", __LINE__, #x); } } while (0)
@@ -30,7 +31,7 @@ int main()
     fs.stat = [](const char *p, uint64_t *z, bool *d) { auto i = files.find(p); if (i == files.end()) return false; *z = i->second.size(); *d = false; return true; };
     fs.load = [](const char *p, void *b, uint32_t m) { auto i = files.find(p); if (i == files.end()) return -1; uint32_t n = i->second.size() < m ? i->second.size() : m; memcpy(b, i->second.data(), n); return (int)n; };
     fs.save = [](const char *p, const void *b, uint32_t n) { files[p] = Buf((const uint8_t *)b, (const uint8_t *)b + n); return true; }; fs.remove = [](const char *p) { return files.erase(p) != 0; };
-    static SvcIo io{}; io.size = sizeof io; io.rd = rdr; io.wr = wrr;
+    static SvcIo io{}; io.size = sizeof io; io.rd = rdr; io.wr = wrr; io.mode_reset = [](bool on) { line_reset = on; };
     io.ddr_write = [](uint32_t o, const void *p, uint32_t n) { CK(o + n <= ddr.size()); if (o < 0x48000) CK(!reg_[0xAC]); memcpy(&ddr[o], p, n); }; io.ddr_read = [](uint32_t o, void *p, uint32_t n) { memcpy(p, &ddr[o], n); };
     static SvcSys sys{}; sys.size = sizeof sys; sys.delay_us = [](uint32_t) {}; sys.wall_time = [](uint8_t t[6]) { memcpy(t, now_t, 6); return true; };
     static SvcCtx cx{}; cx.size = sizeof cx; cx.core_folder = [](const char *s, char *o, int n) { snprintf(o, n, "/SD/bbc%s%s", s ? "/" : "", s ? s : ""); return true; };
@@ -42,12 +43,12 @@ int main()
     static LibApi api{}; api.struct_size = sizeof api; api.abi_major = U2A_ABI_MAJOR; api.fs = &fs; api.io = &io; api.sys = &sys; api.ctx = &cx; api.settings = &st; api.ops = &so;
     LibRecord rec{}; CK(bbc_register(&api, &rec) == 0); char m[240]; const std::string R = "/SD/bbc/roms/";
     // ---- no ROMs: held, and said so
-    hooks.init(m, 240); hooks.release(m, 240); CK(!reg_[0xAC] && notices == 1 && last.find("os12.rom") != std::string::npos);
+    hooks.init(m, 240); hooks.release(m, 240); CK(line_reset && !reg_[0xAC] && notices == 1 && last.find("os12.rom") != std::string::npos);
     // ---- Model B
     files[R + "os.rom"] = Buf(16384, 0x12); files[R + "basic2.rom"] = Buf(16384, 0xBA); files[R + "dfs.rom"] = Buf(8192, 0x82); files[R + "adfs130.rom"] = Buf(16384, 0xAD);
-    hooks.release(m, 240); CK(reg_[0xAC] == 1 && ddr[0x40000] == 0x12 && bank(15) == 0xBA && bank(14, 0x3000) == 0x82 && bank(12) == 0 && reg_[0x40] == 0x04);      // the 8271's ROM is the one there
+    hooks.release(m, 240); CK(!line_reset && reg_[0xAC] == 1 && ddr[0x40000] == 0x12 && bank(15) == 0xBA && bank(14, 0x3000) == 0x82 && bank(12) == 0 && reg_[0x40] == 0x04);      // the 8271's ROM is the one there
     CK(reg_[0x42] == 0xF0 && reg_[0x43] == 0);
-    files[R + "dfs1770.rom"] = Buf(16384, 0x17); hooks.cold_start(m, 240); hooks.init(m, 240); hooks.release(m, 240); CK(bank(14) == 0x17 && bank(12) == 0xAD && reg_[0x40] == 0x08);
+    files[R + "dfs1770.rom"] = Buf(16384, 0x17); hooks.cold_start(m, 240); hooks.init(m, 240); CK(line_reset); hooks.release(m, 240); CK(!line_reset && bank(14) == 0x17 && bank(12) == 0xAD && reg_[0x40] == 0x08);
     int r0 = runs; Buf before = ddr; ddr[4 * 0x4000] = 0x77; hooks.init(m, 240); op("bbc.set", { 0 }); op("bbc.set", { 16 }); op("bbc.set", { 65 }); hooks.release(m, 240); CK(runs == r0 + 1 && bank(4) == 0x77);     // the same settings again: a plain reset
     // ---- the B+ without its ROMs, the Master
     notices = 0; op("bbc.set", { 1 }); hooks.init(m, 240); hooks.release(m, 240); CK(notices == 1 && (reg_[0x40] & 3) == 0 && reg_[0xAC]);
