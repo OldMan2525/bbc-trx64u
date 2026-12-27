@@ -3,7 +3,8 @@
 The BBC Microcomputer Model B, the Model B+ and the Master 128 for the Commodore 64 Ultimate (Artix-7 50T), as a large core of
 [TRX64U-MultiCore](https://github.com/Jondalar/TRX64U-MultiCore) by Alex Damhuis (Jondalar). Built on host release 0.3.8, the menu on SDK 0.8.1.
 
-**State: early and experimental. It runs in simulation with the original ROMs; see "What was checked" below.**
+**State: early and experimental.** The three machines run on a C64 Ultimate, games start from disk and programs save to it. Other parts have only run in simulation so far:
+see [What was checked](#what-was-checked). Reports are welcome as GitHub issues: the model, the file's name, what you did and what you saw.
 
 ## What it has
 
@@ -70,7 +71,7 @@ ready; *Own keys* uses the five keys set with *Own key: up, down, left, right, f
 | X | SPACE |  | LB | SHIFT |
 | Y | COPY |  | RB | CTRL |
 
-*Map buttons, pad 1* and *pad 2* put these, and TAB, DELETE, f0 and BREAK, on other buttons; *Pad map* switches between that and the default.
+**If a pad does nothing, run *Map buttons, pad 1* first** (Input page): the pads tried so far needed it. *Map buttons, pad 1* and *pad 2* put these, and TAB, DELETE, f0 and BREAK, on other buttons; *Pad map* switches between that and the default.
 
 The menu: C= + RESTORE (SCROLL LOCK or WIN + F12 on a USB keyboard). C= + R resets, C= + and - set the volume, C= + P changes the picture size.
 
@@ -91,7 +92,16 @@ The menu: C= + RESTORE (SCROLL LOCK or WIN + F12 on a USB keyboard). C= + R rese
 
 ## What was checked
 
-In simulation only, with the original ROMs:
+On a C64 Ultimate:
+
+- Model B, B+ and Master 128 start and change over with one reset; picture on HDMI and on the A/V port at 50 and 60 Hz, sound;
+- games from `.ssd` images; saving a BASIC program to an image and loading it again;
+- the C64 keyboard, and an Xbox pad after its buttons were mapped.
+
+Not tried on a C64 Ultimate yet, so the places to look for bugs: cassette, ADFS, formatting, hard disk, SD card, second processor, Music 5000, the Master's clock and CMOS RAM, joysticks in the
+C64 ports, the mouse.
+
+In simulation, with the original ROMs:
 
 - the processor against 186,000 test vectors, every bus cycle; all of Tom Seddon's timing tests (81 cases on the Model B, 87 on the Master); the interrupt
   timing test gives 1070, inside the 1066 to 1072 of a real one;
