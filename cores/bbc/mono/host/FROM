@@ -8,6 +8,9 @@ It is a copy of cores/pet/mono/host/ of that tree (host 0.3.7) plus these edits:
 The T259 A/V port (av_rgb.v, AVID_* ports in top.v, av_v60 from layer 2 = layer2_extra in mono/core.toml) is the PET copy's, unchanged; layer2_bbc.v drives
 av_v60 from VMODE b0 (the app's "Video system").
 
+av_rgb.v, hdmi_out.v, top.v (2026-12-26, this core's own edit): the input av_map (layer 2, rtl/trx/bbc_avmap.v) names the lines of the machine's picture the A/V scan-out leaves out, one a
+character row, in place of the even fit of 270 lines into 224. Only for the core's frame buffers; the menu is fitted as before.
+
 --- the PET copy's FROM ---
 Copy of the host files cores/pet/mono/build_mono.tcl reads, taken from host/ at commit aa45528c2 (branch t164, T164 hdmi_timing fix included).
 T134 (2026-11-10): the whole folder is a copy of cores/c264/mono/host/ (as of main 15202bf8c), taken for the PET core; the PET reads the same files as the C264 build (layer2 is the only module that differs).

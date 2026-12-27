@@ -121,8 +121,8 @@ uint8_t rd(uint32_t addr) { return g_api->io->rd(addr - DRV_ident_ADDR); }
 bool ready() { return g_api && g_api->io && g_api->fs && g_api->ctx; }
 
 // ---- the settings (desc.toml: base = 16 * the number here)
-enum { S_MODEL, S_DISK, S_SPEED, S_TUBE, S_SWRAM, S_DRIVES, S_TFAST, S_TSOUND, S_NULA, S_MODE, S_AUTO, S_PORTS, S_JOY1, S_JOY2, S_MOUSE, S_POSX, S_POSY, S_MMFS, S_WP, S_M5, S_COUNT };
-uint8_t g_set[S_COUNT] = { 0, 0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 0, 1, 0, 0, 3, 3, 0, 0, 0 };
+enum { S_MODEL, S_DISK, S_SPEED, S_TUBE, S_SWRAM, S_DRIVES, S_TFAST, S_TSOUND, S_NULA, S_MODE, S_AUTO, S_PORTS, S_JOY1, S_JOY2, S_MOUSE, S_POSX, S_POSY, S_MMFS, S_WP, S_M5, S_FIT, S_COUNT };
+uint8_t g_set[S_COUNT] = { 0, 0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 0, 1, 0, 0, 3, 3, 0, 0, 0, 0 };
 bool g_dirty = true;                    // the ROMs in the DDR2 are not the ones of the settings
 bool g_run;                             // the machine has its ROMs
 uint8_t g_model;                        // the model whose ROMs are in: 0 B, 1 B+, 2 Master
@@ -168,6 +168,8 @@ void write_stick(uint32_t reg, int v)
         wr(reg + (uint32_t)i, v == OWN ? own_codes[g_own[i]] : v > 0 && v < STICKS ? (uint8_t)(0x80 | stick_keys[v][i]) : (uint8_t)0);
     }
 }
+int g_sys;
+void write_vmode() { wr(DRV_machine_vmode_ADDR, (uint8_t)((g_sys == 1 ? 1 : 0) | (g_set[S_FIT] ? 2 : 0))); }
 void write_model()
 {
     wr(DRV_bbc_model_ADDR, (uint8_t)(g_model | g_fdc << 2 | (g_tube ? 0x10 : 0)));
@@ -180,6 +182,7 @@ void apply(int s)
     case S_JOY1: write_stick(DRV_bbc_jkey1_ADDR, g_set[S_JOY1]); write_inp(); break;
     case S_JOY2: write_stick(DRV_bbc_jkey2_ADDR, g_set[S_JOY2]); write_inp(); break;
     case S_PORTS: case S_MOUSE: write_inp(); break;
+    case S_FIT: write_vmode(); break;
     case S_POSX: wr(DRV_bbc_posx_ADDR, (uint8_t)((g_set[S_POSX] - 3) * 8)); break;
     case S_POSY: wr(DRV_bbc_posy_ADDR, (uint8_t)((g_set[S_POSY] - 3) * 4)); break;
     default: break;
@@ -213,14 +216,13 @@ const ArgSpec own_arg[] = { ARG_INT("value", 0, 5 * 128 - 1) };
 const ArgSpec set_arg[] = { ARG_INT("value", 0, S_COUNT * 16 - 1) };
 
 // "Video system": video_set_system only and the idle raster's bit; the host's System Mode stays PAL (sys_clk is the machine's clock)
-int g_sys;
 void apply_system(int v)
 {
     g_sys = v;
     if (g_api->board && g_api->board->video_set_system) {
         g_api->board->video_set_system(v == 1 ? 1 : 0);
     }
-    wr(DRV_machine_vmode_ADDR, v == 1 ? 1 : 0);
+    write_vmode();
 }
 int set_system(CoreCtx *, const OpArgs &a, OpOut &)
 {

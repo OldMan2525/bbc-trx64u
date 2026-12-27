@@ -51,6 +51,7 @@ module bbc_machine #(
     output reg          px = 1'b0,                  // one clock a pixel (16 MHz)
     output wire [15:0]  rgb0, rgb1,
     output wire         hs, vs, half,
+    output wire         v_vis, v_rs, v_tt,           // this line is one of the display's; the first of a character row; teletext
     // sound, signed
     output reg  signed [15:0] snd_l = 16'sd0,
     output reg  signed [15:0] snd_r = 16'sd0,
@@ -220,6 +221,9 @@ module bbc_machine #(
     wire        lpstb;
     bbc_crtc crtc (.clk(clk), .reset(prst), .ce(ce_ch), .tt(tt), .wr(cpu_ce & c_crtc & cwe), .a0(a[0]), .din(cdo), .dout(crtc_q), .lpstb(lpstb),
         .ma(ma), .ra(ra), .de(de), .de_tt(de_tt), .de_v(de_v), .hs(hs), .vs(vs), .cur(cur), .cskew(cskew), .ilace_sv(isv), .field(field), .half(half));
+    assign v_vis = de_v;
+    assign v_rs = (ra[4:1] == 4'd0) & (isv | ~ra[0]);
+    assign v_tt = tt;
     // IC39: hardware scrolling wraps at the start of the screen the system VIA's latch gives
     reg  [3:0]  sub;
     always @* case (ic32[5:4]) 2'd0: sub = 4'd8; 2'd1: sub = 4'd4; 2'd2: sub = 4'd10; default: sub = 4'd5; endcase

@@ -280,6 +280,14 @@ apply = "bbc.set"
 base = 224
 
 [[core_setting]]
+key = "50 Hz on the A/V port"
+group = "video"
+values = ["Every line", "Fitted, as at 60 Hz"]
+when = "live"
+apply = "bbc.set"
+base = 320
+
+[[core_setting]]
 key = "Picture left / right"
 group = "video"
 values = ["-24", "-16", "-8", "0", "+8", "+16", "+24"]

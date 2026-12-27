@@ -254,13 +254,15 @@ module layer2_bbc #(
     output wire [7:0] win_port_wdata,
     output wire win_port_we,
     // the large core's flat build only: the standard of the A/V port's scan-out of the frame buffer
-    output wire av_v60
+    output wire av_v60,
+    // and the lines it leaves out (rtl/trx/bbc_avmap.v)
+    output wire [30:0] av_map
 );
 
     wire z_running, z_disk;
     bbc_core bbc (
         .sys_clk(sys_clk), .sys_rst(sys_rst), .cpu_clk(cpu_clk), .mclk(mclk), .ui_clk(ui_clk), .ui_rst(ui_rst),
-        .reset_req(core_reset_req), .halt_req(c64_halt_req | mc_halt_s[1] | machine_ctl[1]), .halted(c64_halted), .running(z_running), .led_disk(z_disk), .av_v60(av_v60),
+        .reset_req(core_reset_req), .halt_req(c64_halt_req | mc_halt_s[1] | machine_ctl[1]), .halted(c64_halted), .running(z_running), .led_disk(z_disk), .av_v60(av_v60), .av_map(av_map),
         .keys(c64_keys), .restore(c64_restore), .joy1(c64_joy1), .joy2(c64_joy2),
         .dma_req_tgl(dma_req_tgl), .dma_addr(dma_addr), .dma_we(dma_we), .dma_wdata(dma_wdata), .dma_rom(dma_rom), .dma_done_tgl(dma_done_tgl), .dma_rdata(dma_rdata_q),
         .pix_color(pix_color), .pix_x(pix_x), .pix_y(pix_y), .audio_l(audio_l), .audio_r(audio_r),

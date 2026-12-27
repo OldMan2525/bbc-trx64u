@@ -39,6 +39,9 @@ module av_rgb #(
     input  wire [1:0]   r_mode,
     input  wire [1:0]   r_std,
     input  wire [1:0]   r_col,          // T259 D32: the colour system, independent of the rate: 0 Auto (60 Hz and System Mode NTSC-50: NTSC, else PAL), 1 NTSC, 2 PAL, 3 as 0
+    // BBC (clk): {write, line, entry, on, first line shown, lines shown}, rtl/trx/bbc_avmap.v: which lines of the machine's picture (720 x 540, two rows a line) are left
+    // out instead of the even fit below. The menu and every other picture take the fit
+    input  wire [30:0]  lmap,
     // the pixel layer's registers (cpu_clk) and their commit toggles
     input  wire [6:0]   r_ctrl,
     input  wire [15:0]  r_w, r_h, r_stride,
@@ -143,6 +146,14 @@ module av_rgb #(
     wire [10:0] over  = hs_n - act_x;
     wire [8:0]  FIT   = s60 ? 9'd224 : 9'd272;               // T259 D23: rows a TV shows (the 60 Hz menu lost its top and foot bars)
     wire        fit_n = two_n && hs_n > {2'b00, FIT};       // a tall source: fitted, not cropped
+    // BBC: the map, for the core's own frame buffers alone (three of 1 MB from 0x01800000)
+    (* ram_style = "distributed" *) reg [1:0] mram [0:511];
+    initial begin : m0 integer i; for (i = 0; i < 512; i = i + 1) mram[i] = 2'd0; end
+    wire        m_on  = lmap[18] && c_w == 10'd720 && c_h == 11'd540 && !fmt2_c && c_show[26:22] == 5'b00110 && c_show[21:20] != 2'd3;
+    wire [8:0]  m_rows = (lmap[8:0] > ACT) ? ACT : lmap[8:0];
+    reg         f_map = 1'b0;
+    reg  [8:0]  mi = 9'd0;                                   // the machine's line the next request starts with
+    reg  [1:0]  mk = 2'd0;                                   // its entry
     reg  [10:0] f_h = 11'd0;                                 // source lines (the fit's accumulator step)
     always @(posedge clk) if (hc == 12'd0 && ly == 9'd3) begin
         f_en   <= on && c_ctrl[0] && (c_ctrl[3:1] == 3'd1 || fmt2_c) && c_w != 10'd0 && c_h != 11'd0 && n_fits;
@@ -150,9 +161,10 @@ module av_rgb #(
         f_two  <= two_n;
         f_w    <= c_w;
         f_n    <= n_new;
-        f_rows <= fit_n ? FIT : crop ? ACT : hs_n[8:0];
-        f_top  <= fit_n ? (ACT - FIT) >> 1 : crop ? 9'd0 : (ACT - hs_n[8:0]) >> 1;
-        f_src0 <= (crop && !two_n) ? {1'b0, over[10:1]} : 11'd0;
+        f_map  <= m_on;
+        f_rows <= m_on ? m_rows : fit_n ? FIT : crop ? ACT : hs_n[8:0];
+        f_top  <= m_on ? (ACT - m_rows) >> 1 : fit_n ? (ACT - FIT) >> 1 : crop ? 9'd0 : (ACT - hs_n[8:0]) >> 1;
+        f_src0 <= m_on ? {1'b0, lmap[17:9], 1'b0} : (crop && !two_n) ? {1'b0, over[10:1]} : 11'd0;
         f_h    <= c_h;
         f_stride <= c_stride;
         f_show <= c_show;
@@ -170,13 +182,17 @@ module av_rgb #(
     wire [11:0] vt   = vacc + {1'b0, f_h} - {2'b00, f_rows, 1'b0};
     wire        k3   = f_two && (vt >= {3'b000, f_rows});
     always @(posedge clk) begin
-        if (hc == 12'd1 && ly == 9'd3) begin la <= f_show; kk <= f_src0; vacc <= 12'd0; end
+        if (lmap[30]) mram[lmap[29:21]] <= lmap[20:19];
+        mk <= f_map ? mram[mi] : 2'd0;
+        if (hc == 12'd1 && ly == 9'd3) begin la <= f_show; kk <= f_src0; vacc <= 12'd0; mi <= f_src0[9:1]; end
         else if (kk != 11'd0) begin la <= la + st16; kk <= kk - 11'd1; end
         if (hc == 12'd8 && f_en && (ly + 9'd1 >= VA0) && ln_in) begin
-            a_rq_addr <= la; a_rq_stride <= f_stride; a_rq_n <= f_n; a_rq_two <= f_two; a_rq_pair <= ln[0];
+            if (f_map) mi <= mi + (mk != 2'd0 ? 9'd2 : 9'd1);
+            a_rq_addr <= mk[1] ? la + st16 : la; a_rq_stride <= f_stride; a_rq_n <= f_n; a_rq_two <= f_two; a_rq_pair <= ln[0];
             a_rq_tgl <= ~a_rq_tgl;
-            la <= la + (f_two ? {6'd0, f_stride[15:4], 1'b0} : st16) + (k3 ? st16 : 23'd0);
-            if (f_two) vacc <= k3 ? vt - {3'b000, f_rows} : vt;
+            if (f_map) la <= la + (mk != 2'd0 ? {st16[24:4], 2'b00} : {st16[25:4], 1'b0});
+            else la <= la + (f_two ? {6'd0, f_stride[15:4], 1'b0} : st16) + (k3 ? st16 : 23'd0);
+            if (f_two && !f_map) vacc <= k3 ? vt - {3'b000, f_rows} : vt;
         end
     end
     reg ok0 = 1'b0, ok1 = 1'b0;                          // pair 0 / 1 holds the line of the window line that reads it

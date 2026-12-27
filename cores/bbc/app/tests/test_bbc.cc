@@ -63,7 +63,7 @@ int main()
     op("bbc.set", { 12 * 16 + 9 }); CK(reg_[0x48] == 0xD8 && reg_[0x49] == 0xE8 && reg_[0x4A] == 0xC1 && reg_[0x4B] == 0xD1 && reg_[0x4C] == 0xE2);       // A S ] / SPACE
     op("bbc.set", { 12 * 16 + 10 }); CK(reg_[0x48] == 0xC8 && reg_[0x49] == 0xE8 && reg_[0x4A] == 0xE1 && reg_[0x4B] == 0xC2 && reg_[0x4C] == 0xC9 && !(reg_[0x46] & 2));   // own keys, as they start
     CK(OWN_CODES == 72); op("bbc.own", { 0 * 128 + 58 }); CK(reg_[0x48] == 0xB9); op("bbc.own", { 4 * 128 + 51 }); CK(reg_[0x4C] == 0x80); op("bbc.own", { 2 * 128 }); CK(reg_[0x4A] == 0); CK(op("bbc.own", { 127 }) != 0); op("bbc.set", { 12 * 16 + 0 }); CK(reg_[0x48] == 0);
-    op("bbc.set", { 15 * 16 + 0 }); CK(reg_[0x58] == 0xE8); op("bbc.set", { 16 * 16 + 6 }); CK(reg_[0x59] == 12); op("bbc.set_system", { 1 }); CK(reg_[0xAD] == 1);
+    op("bbc.set", { 15 * 16 + 0 }); CK(reg_[0x58] == 0xE8); op("bbc.set", { 16 * 16 + 6 }); CK(reg_[0x59] == 12); op("bbc.set_system", { 1 }); CK(reg_[0xAD] == 1); op("bbc.set", { 20 * 16 + 1 }); CK(reg_[0xAD] == 3); op("bbc.set_system", { 0 }); CK(reg_[0xAD] == 2);
     // ---- disks
     Buf d(2560); d[0x106] = 3; d[0x107] = 0x20; files["/usb0/a.ssd"] = d; reg_[0x45] = 0;
     CK(op("bbc.fd_mount", { 0, 1 }, "/usb0/a.ssd") == 0 && files["/usb0/a.ssd"].size() == 204800 && reg_[0x101] == 0x10 && reg_[0x45] == 2);

@@ -22,6 +22,8 @@ module bbc_pixw #(
     input  wire [15:0]  rgb1,
     input  wire         hblank,
     input  wire         vblank,
+    output wire         line_end,                     // sys_clk, one clock: the last pixel of a line of the window
+    output wire [8:0]   line_row,
     output wire         quiet,                        // sys_clk: no line is on its way to the DDR2
     output reg          frame_tgl = 1'b0,             // toggles with every complete frame
     output reg  [7:0]   latest = 8'd0,                // b7 valid, b1:0 the buffer of the newest complete frame
@@ -112,6 +114,9 @@ module bbc_pixw #(
             x_n = x_n + 11'd1;
         end
     end
+
+    assign line_end = dotst & last_word;
+    assign line_row = row_n[8:0];
 
     always @(posedge sys_clk) begin
         ack_s <= {ack_s[0], ack_tgl};

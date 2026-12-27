@@ -84,6 +84,10 @@ The menu: C= + RESTORE (SCROLL LOCK or WIN + F12 on a USB keyboard). C= + R rese
 - `*ADFS` with neither hard disk nor floppy waits as the real one does.
 - Protected disks (`.fsd`, `.hfe`, `.scp`) are not supported.
 - *Video system* chooses 50 or 60 Hz for HDMI and the A/V port. The BBC's own picture stays at 50 Hz, so PAL is right for it.
+- The A/V port at 60 Hz has room for about 224 lines, the BBC draws 250 or 256. The core leaves out one line in every character row, where it hurts the letters least: the empty line above
+  the characters in MODE 7, an empty line in MODE 3 and 6, and in the other modes lines 5 and 6 of the eight become one. HDMI shows every line.
+- A monitor that cuts off the top and bottom at 50 Hz: *50 Hz on the A/V port* = *Fitted, as at 60 Hz* (Video page) gives the same shorter picture at 50 Hz, without the unevenness of
+  50 pictures on a 60 Hz screen.
 
 ## What was checked
 

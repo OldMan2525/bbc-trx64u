@@ -13,7 +13,7 @@ typedef unsigned char u8;
 static Vbbc_core *d; static std::vector<u8> ddr(64 << 20); static long cyc = 0; static int bad = 0;
 static std::deque<std::pair<long, unsigned>> rq;
 static void ck(const char *w, bool ok) { printf("%s %s\n", ok ? "PASS" : "FAIL", w); if (!ok) bad++; fflush(stdout); }
-static void ui() {
+static u8 lmap[512]; static void ui() {
     static long t = 0; t++; d->c_rd_valid = 0;
     if (!rq.empty() && rq.front().first <= t) { memcpy(&d->c_rd_data[0], &ddr[rq.front().second], 16); d->c_rd_valid = 1; rq.pop_front(); }
     // the design sees rdy at the edge that follows; what stands now is taken there
@@ -23,6 +23,7 @@ static void ui() {
 static void tick() {        // the clocks are one here, the DDR2's side has two edges
     d->sys_clk = 1; d->cpu_clk = 1; d->ui_clk = 1; d->mclk = (cyc >> 1) & 1; d->eval(); ui();
     d->ui_clk = 0; d->eval(); d->ui_clk = 1; d->eval(); ui();
+    if (d->av_map >> 30 & 1) lmap[d->av_map >> 21 & 511] = d->av_map >> 19 & 3;
     d->sys_clk = 0; d->ui_clk = 0; d->cpu_clk = 0; d->eval(); cyc++;
 }
 static void wr(int a, int v) { d->cw_addr = a; d->cw_wdata = v; d->cw_we = 1; d->cpu_clk = 1; d->eval(); d->cw_we = 0; d->cpu_clk = 0; d->eval(); for (int i = 0; i < 4; i++) tick(); }
@@ -35,6 +36,10 @@ static int win(int a, int v = -1) { d->dma_addr = a; d->dma_we = v >= 0; d->dma_
 static std::string text() { std::string s; for (int r = 0; r < 25; r++) { for (int c = 0; c < 40; c++) { int v = win(0x7C00 + r * 40 + c) & 127; s += v > 32 && v < 127 ? (char)v : ' '; } while (!s.empty() && s.back() == ' ') s.pop_back(); s += '\n'; } return s; }
 static void rk(int c) { wr(0x0E0, c); run(3); wr(0x0E0, c | 0x80); run(3); }
 static void c64(int i, int sh = -1, int cb = 0) { unsigned long long k = 0; if (sh >= 0) k |= 1ull << sh; if (cb) k |= 1ull << 61; d->keys = k; run(1); d->keys = k | 1ull << i; run(3); d->keys = k; run(1); d->keys = 0; run(3); }
+// for sim/av: the newest frame buffer and the map of the lines the A/V port leaves out
+static void shot(const char *n) { std::string p = std::string(getenv("AVDUMP")) + "_" + n + ".av"; FILE *o = fopen(p.c_str(), "wb"); unsigned m = d->av_map; fwrite(&m, 4, 1, o); fwrite(lmap, 1, 512, o); fwrite(&ddr[0x1800000 + (rd(0xC0) & 3) * 0x100000], 1, 720 * 540 * 2, o); fclose(o);
+    int e[4] = {}; for (int i = 0; i < 270; i++) e[lmap[i]]++; printf("%s: first %d rows %d on %d, entries %d %d %d %d\n", n, m >> 9 & 511, m & 511, m >> 18 & 1, e[0], e[1], e[2], e[3]); }
+static void type(const std::string &t) { for (size_t i = 0; i < t.size(); i += 20) { int b = win(0x2E1); for (char c : t.substr(i, 20)) { win(0x300 + b, c); b = b == 255 ? 0xE0 : b + 1; } win(0x2E1, b); win(0x2CF, 0); run(25); } }
 int main(int argc, char **argv) {
     std::string dir = argv[1]; d = new Vbbc_core; d->sys_rst = 1; d->reset_req = 1; d->c_rdy = 1; d->e_rdy = 1; d->eval(); for (int i = 0; i < 50; i++) tick(); d->sys_rst = 0; for (int i = 0; i < 50; i++) tick();
     ck("ID BBCM", rd32(0) == 0x4D434242); ck("page 6 / caps", rd(4) == 0xC0); ck("in reset before RUN", rd(0xA4) & 1);
@@ -50,6 +55,11 @@ int main(int argc, char **argv) {
         int at[4]; std::vector<u8> v[4]; for (int i = 0; i < 4; i++) { int q = rd(0xC1); while (rd(0xC1) == q) for (int j = 0; j < 500; j++) tick(); v[i] = buf(rd(0xC0) & 3); at[i] = top(v[i]); }
         printf("first lit row of four frames: %d %d %d %d\n", at[0], at[1], at[2], at[3]); ck("a still picture stands still", at[0] == at[1] && at[1] == at[2] && at[2] == at[3]);
         int same = 0; for (int i = 1; i < 4; i++) same += v[i] == v[i - 1]; printf("identical neighbours: %d of 3\n", same); ck("the frames are the same to the pixel (a cursor blink apart)", same >= 2);
+    }
+    if (getenv("AVDUMP")) {
+        wr(0xAD, 1); run(4); const std::string h = "P.\"Hey Alex! gjpqy_ EFLBZ 0123 {[]}\"\r"; type(h); shot("m7");
+        for (int m : {1, 6}) { type("MODE " + std::to_string(m) + "\r" + h + "FORI=32TO126:V.I;:N.\r"); shot(("m" + std::to_string(m)).c_str()); }
+        type("MODE1:COLOUR 0:COLOUR 131:CLS\r" + h); shot("inv"); type("MODE1:VDU23;6,25;0;0;0;\r" + h); shot("short"); return 0;
     }
     for (int c : {0x37, 0x67}) rk(c); wr(0x0E0, 0x00); rk(0x31); wr(0x0E0, 0x80); rk(0x41); wr(0x0E0, 0x00); rk(0x31); wr(0x0E0, 0x80); rk(0x49);   // USB: P."A" RETURN
     t = text(); ck("USB keys: P.\"A\"", t.find("P.\"A\"\nA\n") != std::string::npos);

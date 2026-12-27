@@ -80,6 +80,7 @@ module hdmi_out #(
     // the A/V port (T265 P4): the words are registers in sys_clk (IOB flops), AVID_CLK is top's ODDR on the inverted sys_clk
     output wire [7:0]  av_r, av_g, av_b,
     output wire        av_syn_n, av_fb,
+    input  wire [30:0] av_map,           // BBC: sys_clk, the lines the scan-out leaves out (av_rgb.v)
     input  wire        av_v60,           // T259 P6 (the PET large core, D8): the machine's 60 Hz setting (any clock, quasi static): the scan-out's standard
 
     // the VIC raster and the palette
@@ -233,7 +234,7 @@ module hdmi_out #(
 
     // ---- the A/V port: the same shown buffer at 15 kHz (the overlay's start line and the freeze text are not on it, T265 D11)
     av_rgb #(.AW(7)) avr (
-        .cpu_clk(cpu_clk), .r_mode(av_mode), .r_std(av_v60 ? 2'd2 : 2'd1), .r_col(av_col),
+        .cpu_clk(cpu_clk), .r_mode(av_mode), .r_std(av_v60 ? 2'd2 : 2'd1), .r_col(av_col), .lmap(av_map),
         .r_ctrl(avc_ctrl), .r_w(avc_w), .r_h(avc_h), .r_stride(avc_stride), .r_front(avc_front), .r_back(avc_back),
         .cfg_tgl(avc_cfg), .front_tgl(avc_fr), .back_tgl(avc_bk),
         .pix_y(pix_y), .vmode(vmode_sys),

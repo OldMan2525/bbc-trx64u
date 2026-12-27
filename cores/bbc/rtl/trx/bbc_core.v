@@ -14,6 +14,7 @@ module bbc_core #(
     output wire        running,
     output wire        led_disk,
     output wire        av_v60,
+    output wire [30:0] av_map,               // bbc_avmap.v
     input  wire [63:0] keys,
     input  wire        restore,
     input  wire [4:0]  joy1, joy2,
@@ -67,11 +68,11 @@ module bbc_core #(
     wire [21:0] r_tseek;
     wire [2:0]  r_hdp, r_hdt;
     wire [31:0] r_hs0, r_hs1, r_fbbase, r_fbstride;
-    localparam integer NQ = 8*8 + 16*3 + 80 + 14 + 3 + 64 + 1 + 1;
+    localparam integer NQ = 8*8 + 16*3 + 80 + 14 + 3 + 64 + 1 + 2;
     (* ASYNC_REG = "TRUE" *) reg [NQ-1:0] qa = 0;
     reg  [NQ-1:0] qb = 0;
     always @(posedge sys_clk) begin
-        qa <= {r_ctrl, r_run, r_model, r_opts, r_links, r_inp, r_posx, r_posy, r_swram, r_pad1, r_pad2, r_jk2, r_jk1, r_geom1[7:1], r_geom0[7:1], r_hdp, r_hs1, r_hs0, r_tplay, r_vmode[0]};
+        qa <= {r_ctrl, r_run, r_model, r_opts, r_links, r_inp, r_posx, r_posy, r_swram, r_pad1, r_pad2, r_jk2, r_jk1, r_geom1[7:1], r_geom0[7:1], r_hdp, r_hs1, r_hs0, r_tplay, r_vmode[1:0]};
         qb <= qa;
     end
     wire [7:0]  s_ctrl, s_run, s_model, s_opts, s_links, s_inp, s_posx, s_posy;
@@ -80,8 +81,8 @@ module bbc_core #(
     wire [6:0]  s_g0h, s_g1h;
     wire [2:0]  s_hdp;
     wire [31:0] s_hs0, s_hs1;
-    wire        s_tplay, s_r60;
-    assign {s_ctrl, s_run, s_model, s_opts, s_links, s_inp, s_posx, s_posy, s_swram, s_pad1, s_pad2, s_jk2, s_jk1, s_g1h, s_g0h, s_hdp, s_hs1, s_hs0, s_tplay, s_r60} = qb;
+    wire        s_tplay, s_r60, s_fit;
+    assign {s_ctrl, s_run, s_model, s_opts, s_links, s_inp, s_posx, s_posy, s_swram, s_pad1, s_pad2, s_jk2, s_jk1, s_g1h, s_g0h, s_hdp, s_hs1, s_hs0, s_tplay, s_fit, s_r60} = qb;
     (* ASYNC_REG = "TRUE" *) reg [2:0] cmd_s = 3'd0, tsk_s = 3'd0;
     (* ASYNC_REG = "TRUE" *) reg [2:0] hdt0 = 3'd0, hdt1 = 3'd0, hdt2 = 3'd0;
     (* ASYNC_REG = "TRUE" *) reg [2:0] gm0 = 3'd0, gm1 = 3'd0;                 // the mount bits: the geometry stands before
@@ -149,6 +150,7 @@ module bbc_core #(
     reg         rtc_we = 1'b0;
     wire [7:0]  cm_addr, cm_wdata, cm_q, cm_cnt;
     wire        cm_tgl, px, hs, vs, half, caps, shl, led_hd, dl_we, mb_tgl, mb_we, mb_done_tgl, t_eot, t_motor, ddr_err, mhalted;
+    wire        v_vis, v_rs, v_tt;
     (* ASYNC_REG = "TRUE" *) reg [2:0] cmt = 3'd0;
     always @(posedge sys_clk) begin cmt <= {cmt[1:0], cm_tgl}; rtc_we <= cmt[2] ^ cmt[1]; end
     wire [15:0] rgb0, rgb1, dbg_pc, dbg_ppc;
@@ -167,7 +169,7 @@ module bbc_core #(
         .tape_play(s_tplay), .tape_seek(tsk_s[2] ^ tsk_s[1]), .tape_seek_pos(r_tseek), .tape_pos(t_pos), .tape_eot(t_eot), .tape_motor(t_motor),
         .rtc_we(rtc_we), .rtc_a(cm_addr[5:0]), .rtc_d(cm_wdata), .rtc_q(cm_q), .rtc_cnt(cm_cnt),
         .w_req(w_req), .w_we(w_we), .w_a(w_a), .w_d(w_d), .w_done(w_done), .w_q(w_q),
-        .px(px), .rgb0(rgb0), .rgb1(rgb1), .hs(hs), .vs(vs), .half(half), .snd_l(snd_l), .snd_r(snd_r),
+        .px(px), .rgb0(rgb0), .rgb1(rgb1), .hs(hs), .vs(vs), .half(half), .v_vis(v_vis), .v_rs(v_rs), .v_tt(v_tt), .snd_l(snd_l), .snd_r(snd_r),
         .led_caps(caps), .led_shift(shl), .led_disk(led_disk), .led_hd(led_hd), .dl_we(dl_we), .dl(dl),
         .mb_tgl(mb_tgl), .mb_we(mb_we), .mb_unit(mb_unit), .mb_lba(mb_lba), .mb_tag(mb_tag), .mb_done_tgl(mb_done_tgl), .mb_done_tag(mb_done_tag),
         .ui_clk(ui_clk), .ui_rst(ui_rst), .c_addr(c_addr), .c_cmd(c_cmd), .c_en(c_en), .c_rdy(c_rdy), .c_wdf_data(c_wdf_data), .c_wdf_mask(c_wdf_mask), .c_wdf_wren(c_wdf_wren),
@@ -207,10 +209,11 @@ module bbc_core #(
         x0 <= 10'd144 - {{2{s_posx[7]}}, s_posx};
         y0 <= 10'd25 - {{2{s_posy[7]}}, s_posy};
     end
-    wire        pw_quiet, frame_tgl;
+    wire        pw_quiet, frame_tgl, line_end;
+    wire [8:0]  line_row;
     wire [7:0]  fb_latest, fb_seq;
     wire [15:0] fb_over;
-    bbc_pixw pixw (.sys_clk(sys_clk), .sys_rst(sys_rst), .dotst(px), .x0(x0), .y0(y0), .lower(half), .rgb0(rgb0), .rgb1(rgb1), .hblank(hs), .vblank(vs), .quiet(pw_quiet), .frame_tgl(frame_tgl),
+    bbc_pixw pixw (.sys_clk(sys_clk), .sys_rst(sys_rst), .dotst(px), .x0(x0), .y0(y0), .lower(half), .rgb0(rgb0), .rgb1(rgb1), .hblank(hs), .vblank(vs), .line_end(line_end), .line_row(line_row), .quiet(pw_quiet), .frame_tgl(frame_tgl),
         .latest(fb_latest), .seq(fb_seq), .overruns(fb_over), .fb_base(r_fbbase), .fb_stride(r_fbstride), .ui_clk(ui_clk), .ui_rst(ui_rst), .e_addr(e_addr), .e_cmd(e_cmd), .e_en(e_en),
         .e_rdy(e_rdy), .e_wdf_data(e_wdf_data), .e_wdf_mask(e_wdf_mask), .e_wdf_wren(e_wdf_wren));
 
@@ -234,6 +237,7 @@ module bbc_core #(
     assign pix_x = dx;
     assign pix_y = dy;
     assign av_v60 = r60;
+    bbc_avmap avmap (.clk(sys_clk), .le(line_end), .row(line_row), .vis(v_vis), .rs(v_rs), .tt(v_tt), .on(r60 | s_fit), .map(av_map));
 
     // ================================================================ sound
     bbc_audio audio (.clk(sys_clk), .a_l(snd_l), .a_r(snd_r), .mute(hold | por), .mclk(mclk), .audio_l(audio_l), .audio_r(audio_r));
