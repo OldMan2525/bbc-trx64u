@@ -58,6 +58,20 @@ The C64 keyboard is mapped by what is printed on the keys, so symbols come out a
 
 A USB keyboard is mapped by position: F1 to F9 are f1 to f9, F10 is f0, F12 is BREAK, END, INSERT and HOME are COPY, F11 is SHIFT LOCK; the number pad is the Master's.
 
+### Joysticks and USB pads
+
+A joystick in a C64 port and a USB pad both act as the BBC's analogue joystick (full left, middle or right) and, as *Joystick 1* and *Joystick 2* choose, as keys. Several sets of keys are
+ready; *Own keys* uses the five keys set with *Own key: up, down, left, right, fire*. The other buttons of a pad, as an Xbox pad has them:
+
+| Pad | BBC |  | Pad | BBC |
+|---|---|---|---|---|
+| A | fire |  | Start | RETURN |
+| B | second fire button |  | Back | ESCAPE |
+| X | SPACE |  | LB | SHIFT |
+| Y | COPY |  | RB | CTRL |
+
+*Map buttons, pad 1* and *pad 2* put these, and TAB, DELETE, f0 and BREAK, on other buttons; *Pad map* switches between that and the default.
+
 The menu: C= + RESTORE (SCROLL LOCK or WIN + F12 on a USB keyboard). C= + R resets, C= + and - set the volume, C= + P changes the picture size.
 
 ## Hints

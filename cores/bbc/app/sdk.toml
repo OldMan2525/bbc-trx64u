@@ -28,3 +28,12 @@ sources = ["mousesink.cc", "mouse_exports.cc", "mouse_board.cc"]
 headers = ["mousesink.h", "mouse_api.h"]
 exports = [{ name = "mouse", major = 1, table = "mouse_table" }]
 init = "mouse_lib_init"
+
+# the USB pads ([pad] of desc.toml): polled by the base with media.poll once this library is in; its mapping pages are the tasks "Map buttons"
+[[library]]
+name = "pad"
+sources = ["pad.cc", "hidpad.cc", "pad_ops.cc", "padwiz.cc", "xinput.cc", "usb_xinput.cc", "pad_exports.cc", "pad_board.cc"]
+headers = ["pad.h", "hidpad.h", "xinput.h", "usb_xinput.h", "pad_api.h"]
+exports = [{ name = "pad", major = 1, table = "pad_table" }]
+init = "pad_lib_init"
+core = "pad_lib_core"

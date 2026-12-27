@@ -2,6 +2,7 @@
 // The code of the BBC Micro core (the library `bbc` of app/sdk.toml, the hooks desc.toml names).
 //   release hook    the ROMs of the chosen model are put into the DDR2 when a setting changed them, then the machine runs (RUN b0); init holds it
 //   bbc.set         one setting: value = number of the setting * 16 + the index of its value (desc.toml: base)
+//   bbc.own         a key of the stick setting "Own keys"
 //   bbc.extra       an extra ROM socket's file changed: read again at the next reset
 //   bbc.fd_mount    a floppy image: filled up to its whole size, mounted by the base (window.mount), its geometry written, on request started with SHIFT + BREAK
 //   bbc.key         BREAK, with SHIFT, with CTRL
@@ -149,12 +150,22 @@ const uint8_t stick_keys[][5] = {
     { 0x39, 0x29, 0x19, 0x79, 0x69 },           // cursor keys, COPY
     { 0x41, 0x61, 0x66, 0x67, 0x62 },           // A Z , . SPACE
     { 0x10, 0x41, 0x36, 0x37, 0x62 },           // Q A O P SPACE
+    { 0x58, 0x68, 0x41, 0x51, 0x62 },           // A S ] / SPACE (Spy Hunter)
 };
-enum { STICKS = sizeof stick_keys / sizeof stick_keys[0] };
+enum { STICKS = sizeof stick_keys / sizeof stick_keys[0], OWN = STICKS };
+// "Own keys": the values of the five settings "Own key", b7 = a key (desc.toml has the names in this order)
+const uint8_t own_codes[] = {
+    0x00, 0xC1, 0xE4, 0xD2, 0xB2, 0xA2, 0xC3, 0xD3, 0xD4, 0xA5, 0xC5, 0xC6, 0xD6, 0xE5, 0xD5, 0xB6, 0xB7, 0x90, 0xB3, 0xD1, 
+    0xA3, 0xB5, 0xE3, 0xA1, 0xC2, 0xC4, 0xE1, 0xA7, 0xB0, 0xB1, 0x91, 0x92, 0x93, 0xB4, 0xA4, 0x95, 0xA6, 0x97, 0x98, 0xF8, 
+    0xC7, 0xB8, 0xA8, 0xC8, 0xD8, 0xD7, 0xE6, 0xE7, 0xE8, 0xE2, 0xC9, 0x80, 0x81, 0xE0, 0xC0, 0xF0, 0xD9, 0xE9, 0xB9, 0xA9, 
+    0x99, 0xF9, 0xA0, 0xF1, 0xF2, 0xF3, 0x94, 0xF4, 0xF5, 0x96, 0xF6, 0xF7
+};
+enum { OWN_CODES = sizeof own_codes };
+uint8_t g_own[5] = { 43, 48, 26, 24, 50 };      // : / Z X RETURN
 void write_stick(uint32_t reg, int v)
 {
     for (int i = 0; i < 5; i++) {
-        wr(reg + (uint32_t)i, v ? (uint8_t)(0x80 | stick_keys[v < STICKS ? v : 0][i]) : 0);
+        wr(reg + (uint32_t)i, v == OWN ? own_codes[g_own[i]] : v > 0 && v < STICKS ? (uint8_t)(0x80 | stick_keys[v][i]) : (uint8_t)0);
     }
 }
 void write_model()
@@ -187,6 +198,18 @@ int set_op(CoreCtx *, const OpArgs &a, OpOut &)
     apply(s);
     return OPE_OK;
 }
+int own_op(CoreCtx *, const OpArgs &a, OpOut &)
+{
+    const int d = a.iv[0] >> 7, v = a.iv[0] & 127;
+    if (d >= 5 || v >= OWN_CODES || !g_api || !g_api->io) {
+        return OPE_FAILED;
+    }
+    g_own[d] = (uint8_t)v;
+    apply(S_JOY1);
+    apply(S_JOY2);
+    return OPE_OK;
+}
+const ArgSpec own_arg[] = { ARG_INT("value", 0, 5 * 128 - 1) };
 const ArgSpec set_arg[] = { ARG_INT("value", 0, S_COUNT * 16 - 1) };
 
 // "Video system": video_set_system only and the idle raster's bit; the host's System Mode stays PAL (sys_clk is the machine's clock)
@@ -943,7 +966,7 @@ int hook_cold(char *, int)                              // "Restart core": the R
     return 0;
 }
 const LibOpDecl ops[] = {
-    { "bbc.set", set_arg, 1, set_op }, { "bbc.set_system", sys_arg, 1, set_system }, { "bbc.extra", path_arg, 1, extra_op }, { "bbc.fd_mount", mount_args, 3, fd_mount },
+    { "bbc.set", set_arg, 1, set_op }, { "bbc.own", own_arg, 1, own_op }, { "bbc.set_system", sys_arg, 1, set_system }, { "bbc.extra", path_arg, 1, extra_op }, { "bbc.fd_mount", mount_args, 3, fd_mount },
     { "bbc.key", key_arg, 1, key_op }, { "bbc.tape_insert", path_arg, 1, tape_insert }, { "bbc.tape_rewind", nullptr, 0, tape_rewind }, { "bbc.tape_eject", nullptr, 0, tape_eject },
     { "bbc.new_disk", new_args, 2, new_disk }, { "bbc.cmos_defaults", nullptr, 0, cmos_defaults }, { "bbc.poll", nullptr, 0, poll },
 };

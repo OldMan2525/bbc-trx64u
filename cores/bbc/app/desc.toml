@@ -204,7 +204,7 @@ base = 176
 [[core_setting]]
 key = "Joystick 1"
 group = "input"
-values = ["Analogue", "Analogue, keys Z X : / RETURN", "Keys Z X : / RETURN", "Keys Z X : / SPACE", "Keys Z X : / SHIFT", "Cursor keys, SPACE", "Cursor keys, COPY", "Keys A Z , . SPACE", "Keys Q A O P SPACE"]
+values = ["Analogue", "Analogue, keys Z X : / RETURN", "Keys Z X : / RETURN", "Keys Z X : / SPACE", "Keys Z X : / SHIFT", "Cursor keys, SPACE", "Cursor keys, COPY", "Keys A Z , . SPACE", "Keys Q A O P SPACE", "Keys A S ] / SPACE", "Own keys"]
 default = 1
 when = "live"
 apply = "bbc.set"
@@ -213,10 +213,63 @@ base = 192
 [[core_setting]]
 key = "Joystick 2"
 group = "input"
-values = ["Analogue", "Analogue, keys Z X : / RETURN", "Keys Z X : / RETURN", "Keys Z X : / SPACE", "Keys Z X : / SHIFT", "Cursor keys, SPACE", "Cursor keys, COPY", "Keys A Z , . SPACE", "Keys Q A O P SPACE"]
+values = ["Analogue", "Analogue, keys Z X : / RETURN", "Keys Z X : / RETURN", "Keys Z X : / SPACE", "Keys Z X : / SHIFT", "Cursor keys, SPACE", "Cursor keys, COPY", "Keys A Z , . SPACE", "Keys Q A O P SPACE", "Keys A S ] / SPACE", "Own keys"]
 when = "live"
 apply = "bbc.set"
 base = 208
+
+# the keys of "Own keys": the value is the direction * 128 + the index into own_codes of lib/bbc.cc, the same order
+[[core_setting]]
+key = "Own key: up"
+group = "input"
+values = ["None", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "-", "^", "\\", "@", "[", "_", ":", "]", ";", ",", ".", "/", "SPACE", "RETURN", "SHIFT", "CTRL", "TAB", "CAPS LOCK", "ESCAPE", "DELETE", "COPY", "Cursor up", "Cursor down", "Cursor left", "Cursor right", "f0", "f1", "f2", "f3", "f4", "f5", "f6", "f7", "f8", "f9"]
+default = 43
+when = "live"
+apply = "bbc.own"
+base = 0
+
+[[core_setting]]
+key = "Own key: down"
+group = "input"
+values = ["None", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "-", "^", "\\", "@", "[", "_", ":", "]", ";", ",", ".", "/", "SPACE", "RETURN", "SHIFT", "CTRL", "TAB", "CAPS LOCK", "ESCAPE", "DELETE", "COPY", "Cursor up", "Cursor down", "Cursor left", "Cursor right", "f0", "f1", "f2", "f3", "f4", "f5", "f6", "f7", "f8", "f9"]
+default = 48
+when = "live"
+apply = "bbc.own"
+base = 128
+
+[[core_setting]]
+key = "Own key: left"
+group = "input"
+values = ["None", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "-", "^", "\\", "@", "[", "_", ":", "]", ";", ",", ".", "/", "SPACE", "RETURN", "SHIFT", "CTRL", "TAB", "CAPS LOCK", "ESCAPE", "DELETE", "COPY", "Cursor up", "Cursor down", "Cursor left", "Cursor right", "f0", "f1", "f2", "f3", "f4", "f5", "f6", "f7", "f8", "f9"]
+default = 26
+when = "live"
+apply = "bbc.own"
+base = 256
+
+[[core_setting]]
+key = "Own key: right"
+group = "input"
+values = ["None", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "-", "^", "\\", "@", "[", "_", ":", "]", ";", ",", ".", "/", "SPACE", "RETURN", "SHIFT", "CTRL", "TAB", "CAPS LOCK", "ESCAPE", "DELETE", "COPY", "Cursor up", "Cursor down", "Cursor left", "Cursor right", "f0", "f1", "f2", "f3", "f4", "f5", "f6", "f7", "f8", "f9"]
+default = 24
+when = "live"
+apply = "bbc.own"
+base = 384
+
+[[core_setting]]
+key = "Own key: fire"
+group = "input"
+values = ["None", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "-", "^", "\\", "@", "[", "_", ":", "]", ";", ",", ".", "/", "SPACE", "RETURN", "SHIFT", "CTRL", "TAB", "CAPS LOCK", "ESCAPE", "DELETE", "COPY", "Cursor up", "Cursor down", "Cursor left", "Cursor right", "f0", "f1", "f2", "f3", "f4", "f5", "f6", "f7", "f8", "f9"]
+default = 50
+when = "live"
+apply = "bbc.own"
+base = 512
+
+[[core_setting]]
+key = "Pad map"
+group = "input"
+values = ["Default", "Custom"]
+when = "live"
+apply = "pad.set_map"
 
 [[core_setting]]
 key = "USB mouse"
@@ -267,6 +320,16 @@ key = "Extra ROM 4"
 file = true
 when = "reset"
 apply = "bbc.extra"
+
+[[task]]
+group = "input"
+label = "Map buttons, pad 1"
+op = "menu.pad_map_1"
+
+[[task]]
+group = "input"
+label = "Map buttons, pad 2"
+op = "menu.pad_map_2"
 
 [[task]]
 label = "Reset"
