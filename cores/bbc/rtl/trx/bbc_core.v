@@ -210,7 +210,7 @@ module bbc_core #(
     wire        pw_quiet, frame_tgl;
     wire [7:0]  fb_latest, fb_seq;
     wire [15:0] fb_over;
-    bbc_pixw pixw (.sys_clk(sys_clk), .sys_rst(sys_rst), .dotst(px), .x0(x0), .y0(y0), .rgb0(rgb0), .rgb1(rgb1), .hblank(hs), .vblank(vs), .quiet(pw_quiet), .frame_tgl(frame_tgl),
+    bbc_pixw pixw (.sys_clk(sys_clk), .sys_rst(sys_rst), .dotst(px), .x0(x0), .y0(y0), .lower(half), .rgb0(rgb0), .rgb1(rgb1), .hblank(hs), .vblank(vs), .quiet(pw_quiet), .frame_tgl(frame_tgl),
         .latest(fb_latest), .seq(fb_seq), .overruns(fb_over), .fb_base(r_fbbase), .fb_stride(r_fbstride), .ui_clk(ui_clk), .ui_rst(ui_rst), .e_addr(e_addr), .e_cmd(e_cmd), .e_en(e_en),
         .e_rdy(e_rdy), .e_wdf_data(e_wdf_data), .e_wdf_mask(e_wdf_mask), .e_wdf_wren(e_wdf_wren));
 

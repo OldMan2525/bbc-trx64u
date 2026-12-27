@@ -38,11 +38,19 @@ static void c64(int i, int sh = -1, int cb = 0) { unsigned long long k = 0; if (
 int main(int argc, char **argv) {
     std::string dir = argv[1]; d = new Vbbc_core; d->sys_rst = 1; d->reset_req = 1; d->c_rdy = 1; d->e_rdy = 1; d->eval(); for (int i = 0; i < 50; i++) tick(); d->sys_rst = 0; for (int i = 0; i < 50; i++) tick();
     ck("ID BBCM", rd32(0) == 0x4D434242); ck("page 6 / caps", rd(4) == 0xC0); ck("in reset before RUN", rd(0xA4) & 1);
+    for (int i = 0; i < 400000; i++) tick();                                                // the application loads the ROMs long after the power came on
     put(0x1040000, file(dir + "/os.rom")); put(0x1000000 + 15 * 0x4000, file(dir + "/basic.rom")); auto dfs = file(dir + "/dfs.rom"); put(0x1000000 + 14 * 0x4000, dfs); if (dfs.size() == 8192) put(0x1000000 + 14 * 0x4000 + 8192, dfs);
     auto disk = file(dir + "/disk.ssd"); put(0x1C00000, disk);
     wr(0x40, 0x08); wr(0x41, 0x04); wr(0xAC, 1); for (int i = 0; i < 1000; i++) tick(); ck("held by the host's reset line", rd(0xA4) & 1); d->reset_req = 0; run(40);
     std::string t = text(); ck("BASIC prompt", t.find("BASIC") != std::string::npos && t.find("\n>") != std::string::npos);
     ck("frame counter", rd32(0xA8) > 30); ck("frames written", rd(0xC1) > 20 && (rd(0xC0) & 0x80)); ck("no line lost", rd(0xC2) == 0);
+    {   // a picture that stands still is the same in every frame buffer: both fields of the interlaced raster lie on the same rows
+        auto buf = [&](int b) { return std::vector<u8>(&ddr[0x1800000 + b * 0x100000], &ddr[0x1800000 + b * 0x100000] + 720 * 540 * 2); };
+        auto top = [&](const std::vector<u8> &v) { for (size_t i = 0; i < v.size(); i++) if (v[i]) return (int)(i / 1440); return -1; };
+        int at[4]; std::vector<u8> v[4]; for (int i = 0; i < 4; i++) { int q = rd(0xC1); while (rd(0xC1) == q) for (int j = 0; j < 500; j++) tick(); v[i] = buf(rd(0xC0) & 3); at[i] = top(v[i]); }
+        printf("first lit row of four frames: %d %d %d %d\n", at[0], at[1], at[2], at[3]); ck("a still picture stands still", at[0] == at[1] && at[1] == at[2] && at[2] == at[3]);
+        int same = 0; for (int i = 1; i < 4; i++) same += v[i] == v[i - 1]; printf("identical neighbours: %d of 3\n", same); ck("the frames are the same to the pixel (a cursor blink apart)", same >= 2);
+    }
     for (int c : {0x37, 0x67}) rk(c); wr(0x0E0, 0x00); rk(0x31); wr(0x0E0, 0x80); rk(0x41); wr(0x0E0, 0x00); rk(0x31); wr(0x0E0, 0x80); rk(0x49);   // USB: P."A" RETURN
     t = text(); ck("USB keys: P.\"A\"", t.find("P.\"A\"\nA\n") != std::string::npos);
     c64(41); c64(44); c64(49); c64(40); c64(45, 15); c64(45); c64(46); c64(54); c64(48); c64(53); c64(59, 52); c64(57, -1, 0);   // C64: P . * + [ : @ up pound = " TAB
@@ -50,6 +58,11 @@ int main(int argc, char **argv) {
     rk(0x70);                                                                                             // ESCAPE
     wr(0x100, 0); wr(0x101, 0x10); wr(0x100, 1); wr(0x45, 0x02); run(130);                                 // the disk in, SHIFT + BREAK
     t = text(); printf("%s", t.c_str()); ck("the disk started (!BOOT)", t.find("WELCOME") != std::string::npos || t.find("elcome") != std::string::npos || t.find("PAGE") != std::string::npos);
+    // another OS in ONE reset, as the application does it: hold, load, run
+    if (argc > 3) {
+        d->reset_req = 1; wr(0xAC, 0); for (int i = 0; i < 100000; i++) tick(); std::ifstream f(argv[3], std::ios::binary); std::vector<u8> m((std::istreambuf_iterator<char>(f)), {});
+        memcpy(&ddr[0x1040000], &m[0], 0x4000); memcpy(&ddr[0x1000000 + 9 * 0x4000], &m[0x4000], 0x1C000); wr(0x40, 2); wr(0xAC, 1); d->reset_req = 0; run(130); t = text(); ck("Master 128 after one reset", t.find("Acorn") != std::string::npos);
+    }
     // Freeze
     wr(0xA0, 2); for (int i = 0; i < 40000 && !d->halted; i++) tick(); ck("halted", d->halted); unsigned f = rd32(0xA8); for (int i = 0; i < 700000; i++) tick(); ck("no frames while frozen", rd32(0xA8) == f); wr(0xA0, 0); run(2); ck("goes on", !d->halted);
     // CMOS port

@@ -17,6 +17,7 @@ module bbc_pixw #(
     input  wire         dotst,
     input  wire [9:0]   x0,                           // quasi static
     input  wire [9:0]   y0,
+    input  wire         lower,                        // sys_clk: the interlaced field whose vertical sync stands in the middle of a line: its picture comes a line later
     input  wire [15:0]  rgb0,
     input  wire [15:0]  rgb1,
     input  wire         hblank,
@@ -46,6 +47,7 @@ module bbc_pixw #(
     reg         in_frame = 1'b0;
     reg [10:0]  x = 11'd0;                            // pixels since hblank ended
     reg [9:0]   ly = 10'h3FF;                         // lines since vblank ended
+    reg [9:0]   ys = 10'd0;                           // y0 of this field: both fields go to the same rows, else a still picture jumps 25 times a second
     reg         cap = 1'b0;                           // this line is in the window
     reg [9:0]   cap_row = 10'd0;
     reg [63:0]  acc = 64'd0, acc1 = 64'd0;
@@ -94,8 +96,8 @@ module bbc_pixw #(
             x_n = 11'd0; pk_n = 3'd0; grp_n = 7'd0;
             if (in_n && !vblank) begin
                 ly_n = ly_n + 10'd1;
-                cap_n = (ly_n >= y0) && (ly_n < y0 + LINES);
-                row_n = ly_n - y0;
+                cap_n = (ly_n >= ys) && (ly_n < ys + LINES);
+                row_n = ly_n - ys;
             end else cap_n = 1'b0;
         end
         if (!hblank) begin
@@ -123,6 +125,7 @@ module bbc_pixw #(
         if (dotst) begin
             hb_d <= hblank; vb_d <= vblank;
             if (fs) begin
+                ys <= y0 + {9'd0, lower};
                 fwb <= fcnt; fcnt <= (fcnt == 2'd2) ? 2'd0 : fcnt + 2'd1; nrow <= 10'd0; fdone <= 1'b0;
                 if (fill) begin fill <= 1'b0; waiting_last <= 1'b1; wl_wb <= fill_wb; end     // the black rows stop before the next window
             end

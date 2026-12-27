@@ -106,7 +106,7 @@ module bbc_mem #(
     localparam [2:0] I = 3'd0, RD = 3'd1, PUT = 3'd2, WAITR = 3'd3, BT = 3'd4, BP = 3'd5, CL = 3'd6;
     reg [2:0]  s = I;
     reg [10:0] n = 11'd0;
-    reg        boot_d = 1'b0, up = 1'b0, bp = 1'b0;
+    reg        boot_d = 1'b1, up = 1'b0, bp = 1'b0;
     reg        wpend = 1'b0;                    // a write to the DDR2 is on its way
     assign ready = up;
     // a cycle on a paged bank may end when its line is there (reads) or the last write has left (writes to RAM banks)
@@ -117,7 +117,8 @@ module bbc_mem #(
         t_we <= 1'b0; f_sw <= 1'b0; f_os <= 1'b0;
         fresh <= ~ce & ~t_we & ~f_sw & (s == I);
         boot_d <= boot;
-        if (boot & ~boot_d) begin bp <= 1'b1; up <= 1'b0; end
+        if (boot) up <= 1'b0;
+        if (~boot & boot_d) bp <= 1'b1;         // at the END of the reset: the application puts the ROMs into the DDR2 while it holds the machine
         if (f_sw | f_os) begin fl <= {32'd0, fl[127:32]}; fw <= fw + 2'd1; end
         if (m_ack) begin m_req <= 1'b0; wpend <= 1'b0; end
         if (ce & we & s_sw & sw_ram) begin
@@ -141,7 +142,7 @@ module bbc_mem #(
                 t_we <= 1'b1; t_a <= n[9:0]; t_d <= 5'd0; n <= n + 11'd1;
                 if (n == 11'd1023) begin s <= BT; n <= 11'd0; end
             end
-            BT: if (n[10]) begin up <= 1'b1; s <= I; end
+            BT: if (n[10]) begin up <= ~boot & ~bp & ~boot_d; s <= I; end      // a reset that came meanwhile copies again
                 else if (m_ack) begin fl <= m_rdata; fi <= n[9:0]; fw <= 2'd0; n <= n + 11'd1; s <= BP; end
                 else if (!m_req) begin m_req <= 1'b1; m_we <= 1'b0; m_line <= ROM_LINE + 24'h4000 + {13'd0, n}; end
             default: begin                      // BP: four words into the OS ROM
