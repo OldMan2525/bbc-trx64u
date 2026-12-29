@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The app's code on the PC: app/tests/run.sh <unpacked SDK package 0.8.1>
+# The app's code on the PC: app/tests/run.sh <unpacked SDK package 0.9.0>
 set -euo pipefail
 D=$(cd "$(dirname "$0")" && pwd); S=${1:?the unpacked SDK package}; O=${TMPDIR:-/tmp}/bbc-app-test; mkdir -p "$O"
 python3 -I - "$D/../gateware.toml" > "$O/drvtab.h" <<'P'

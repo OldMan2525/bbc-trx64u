@@ -1,4 +1,4 @@
-# TOML B of the BBC Micro's app: what it is linked from (the SDK package 0.8.1 alone, tools/sdk_core_app.sh). The layout is the one of the author's Archimedes core.
+# TOML B of the BBC Micro's app: what it is linked from (the SDK package 0.9.0 alone, tools/sdk_core_app.sh). The layout is the one of the author's Archimedes core.
 [app]
 name = "bbc"
 desc_record = true

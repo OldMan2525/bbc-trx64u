@@ -1,7 +1,7 @@
 # BBC Micro for TRX64U-MultiCore
 
 The BBC Microcomputer Model B, the Model B+ and the Master 128 for the Commodore 64 Ultimate (Artix-7 50T), as a large core of
-[TRX64U-MultiCore](https://github.com/Jondalar/TRX64U-MultiCore) by Alex Damhuis (Jondalar). Built on host release 0.3.8, the menu on SDK 0.8.1.
+[TRX64U-MultiCore](https://github.com/Jondalar/TRX64U-MultiCore) by Alex Damhuis (Jondalar). Built on host release 0.3.10, the menu on SDK 0.9.0; v0.3.10 has the bitstream of v0.3.8 and a new menu app, and is not tested on hardware yet.
 
 **State: early and experimental.** The three machines run on a C64 Ultimate, games start from disk and programs save to it. Other parts have only run in simulation so far:
 see [What was checked](#what-was-checked). Reports are welcome as GitHub issues: the model, the file's name, what you did and what you saw.
@@ -112,8 +112,8 @@ In simulation, with the original ROMs:
 
 ## Building
 
-`cores/bbc` goes into a checkout of TRX64U-MultiCore v0.3.8. `cores/bbc/mono/build.sh` makes the bitstream (Vivado 2024.1), `tools/sdk_core_app.sh` of that tree links the menu from the
-SDK package 0.8.1, `tools/pack_large_cor.sh` puts both into the `.cor`. The benches are in `cores/bbc/sim` (verilator) and `cores/bbc/app/tests` (g++).
+`cores/bbc` goes into a checkout of TRX64U-MultiCore v0.3.10. `cores/bbc/mono/build.sh` makes the bitstream (Vivado 2024.1), `tools/sdk_core_app.sh` of that tree links the menu from the
+SDK package 0.9.0, `tools/pack_large_cor.sh` puts both into the `.cor`. The benches are in `cores/bbc/sim` (verilator) and `cores/bbc/app/tests` (g++).
 
 ## Licence
 
