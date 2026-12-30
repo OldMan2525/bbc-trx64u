@@ -19,6 +19,7 @@
 #include "drvtab.h"
 #include "bbc_blank.h"
 #include "bbc_uef.h"
+#include "rommsg.h"
 
 namespace {
 
@@ -346,6 +347,8 @@ bool load_roms()
         }
         if (k == 3) {
             notice(m == 2 ? "No ROMs: put mos320.rom into " : m ? "No ROMs: put bpos.rom and basic2.rom into " : "No ROMs: put os12.rom and basic2.rom into ", g_roms, true);
+            rommsg_want(g_api, "The BBC needs the ROMs of one model. Master 128: mos320.rom. Model B: os12.rom and basic2.rom. Model B+: bpos.rom and basic2.rom. "
+                               "Copy them into ", g_roms, ", then choose Restart Core in the menu.");
             return false;
         }
         notice("ROMs missing, starting another model instead of the ", MODEL_NAME[m], true);
@@ -899,6 +902,7 @@ const char *new_hd(CoreCtx *) { return suggest(".dat"); }
 // ---- ten times a second
 int poll(CoreCtx *, const OpArgs &, OpOut &)
 {
+    rommsg_poll();
     if (!ready()) {
         return OPE_OK;
     }

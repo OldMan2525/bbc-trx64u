@@ -1,4 +1,4 @@
-# TOML B of the BBC Micro's app: what it is linked from (the SDK package 0.9.0 alone, tools/sdk_core_app.sh). The layout is the one of the author's Archimedes core.
+# TOML B of the BBC Micro's app: what it is linked from (the SDK package 0.10.0 alone, tools/sdk_core_app.sh). The layout is the one of the author's Archimedes core.
 [app]
 name = "bbc"
 desc_record = true
@@ -15,7 +15,7 @@ report_bytes = 16384
 [[library]]
 name = "bbc"
 sources = ["bbc.cc"]
-headers = ["bbc_blank.h", "bbc_uef.h"]
+headers = ["bbc_blank.h", "bbc_uef.h", "rommsg.h"]
 register = "bbc_register"
 exports = [{ name = "corehooks", major = 1 }]
 heap_keep = 0
