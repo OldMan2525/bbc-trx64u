@@ -2,7 +2,7 @@
 
 The BBC Microcomputer Model B, the Model B+ and the Master 128 for the Commodore 64 Ultimate, as a large core of
 [TRX64U-MultiCore](https://github.com/Jondalar/TRX64U-MultiCore) by Alex Damhuis (Jondalar). Built on host release 0.4.0, the menu on SDK 0.10.0.
-Each release has two files: `bbc.cor` for the XC7A50T and `bbc_100T.cor` for the XC7A100T. The 100T file has not been tested on hardware yet.
+Each release has two files: `bbc.cor` for the XC7A50T and `bbc_100T.cor` for the XC7A100T. The 100T file runs on real hardware too (2026-12-31), the same as the other one.
 
 **State: early and experimental.** The three machines run on a C64 Ultimate, games start from disk and programs save to it. Other parts have only run in simulation so far:
 see [What was checked](#what-was-checked). Reports are welcome as GitHub issues: the model, the file's name, what you did and what you saw.
